@@ -78,7 +78,7 @@ body {
 
 .noticeInfo, .noticeInfo1 {
     color: #6b707a;
-    font-size: 1vh;
+    font-size: 1.5vh;
     margin-left: .5vw;
 }
 .noticeInfo1{
@@ -91,7 +91,7 @@ body {
     width: 20vw;
     height: 5vh;
     border-radius: .7vh;
-    font-size: 1.7vh; 
+    font-size: 1.7vh;
     border: 1px solid #6b707a;
 
 }
@@ -115,7 +115,7 @@ body {
     margin-left: .3vw;
     width: 12vw;
     height: 4vh;
-    
+
 
 }
 /* .lpos {
@@ -165,8 +165,8 @@ body {
 
 .seePwd {
     margin-left: .5vw;
-    
-    
+
+
     /* background-color: blue; */
 
 }

@@ -1,4 +1,4 @@
-package com.sym.hotel.Util;
+package com.sym.hotel.util;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.BoundSetOperations;
@@ -7,7 +7,11 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.stereotype.Component;
 
-import java.util.*;
+import java.util.Collection;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 @SuppressWarnings(value = {"unchecked", "rawtypes"})
@@ -39,6 +43,14 @@ public class RedisCache {
 
     public boolean deleteObject(final String key) {
         return Boolean.TRUE.equals(redisTemplate.delete(key));
+    }
+
+    public boolean tryLock(final String key, final long timeout, final TimeUnit unit) {
+        return Boolean.TRUE.equals(redisTemplate.opsForValue().setIfAbsent(key, "1", timeout, unit));
+    }
+
+    public void releaseLock(final String key) {
+        redisTemplate.delete(key);
     }
 
     public long deleteObject(final Collection collection) {

@@ -1,4 +1,4 @@
-package com.sym.hotel.Util;
+package com.sym.hotel.util;
 
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.parser.ParserConfig;
@@ -26,15 +26,16 @@ public class FastJsonRedisSerializer<T> implements RedisSerializer<T> {
     public byte[] serialize(T t) throws SerializationException {
         if (t == null) {
             return new byte[0];
-		}return JSON.toJSONString(t, SerializerFeature.WriteClassName).getBytes(DEFAULT_CHARSET);
+        }
+        return JSON.toJSONString(t, SerializerFeature.WriteClassName).getBytes(DEFAULT_CHARSET);
     }
 
     @Override
     public T deserialize(byte[] bytes) throws SerializationException {
-        if(bytes==null||bytes.length==0){
+        if (bytes == null || bytes.length == 0) {
             return null;
         }
-        String s =new String(bytes,DEFAULT_CHARSET);
-        return JSON.parseObject(s,clazz);
+        String s = new String(bytes, DEFAULT_CHARSET);
+        return JSON.parseObject(s, clazz);
     }
 }

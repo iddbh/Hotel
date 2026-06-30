@@ -1,12 +1,12 @@
-package com.sym.hotel.Service;
+package com.sym.hotel.service;
 
-import com.sym.hotel.domain.ResponseResult;
-import com.sym.hotel.pojo.Type;
+import com.sym.hotel.common.ResponseResult;
+import com.sym.hotel.entity.Record;
 
 import java.util.List;
 
 public interface ManagerService {
-    ResponseResult  changeHotelInfo (int id, int hotelId, double price,String Service);
-    List<Record> selectRecordInfo(int guestId,int startTime,int endTime);
+    ResponseResult changeHotelInfo(int id, int hotelId, double price, String service);
 
+    List<Record> selectRecordInfo(int guestId, int startTime, int endTime);
 }

@@ -1,154 +1,143 @@
 import { useState } from 'react';
 import styles from './LocationBar.module.css';
-import closeBtn from './关闭.svg'
 
+const cityOptions = [
+    '广东省 深圳市',
+    '广东省 广州市',
+    '北京市 北京市',
+    '上海市 上海市',
+    '浙江省 杭州市',
+];
 
-// 搜索定位栏
-const LocationBar = () => {
+const roomOptions = ['大床房', '双人房', '标准套房', '总统套房'];
 
-    // 设置状态完成编辑栏的弹出和隐藏
-    const [editDetails, setEditDetails] = useState(false);
-
-    //设置函数
-    const editDetailsHandler = () => {
-        setEditDetails(prevState => !prevState);
-    }
-
-    
-    const [inputDest, setInputDest] = useState('中国,深圳');
+const LocationBar = ({ onSearch }) => {
+    const [activePanel, setActivePanel] = useState(null);
+    const [inputDest, setInputDest] = useState('广东省 深圳市');
     const [inputDate1, setInputDate1] = useState('');
     const [inputDate2, setInputDate2] = useState('');
     const [inputRoom, setInputRoom] = useState('大床房');
     const [inputGuestNum, setInputGuestNum] = useState(2);
+    const [hotelName, setHotelName] = useState('');
 
+    const togglePanel = (panel) => {
+        setActivePanel(current => current === panel ? null : panel);
+    };
 
+    const handleSearch = () => {
+        const parts = inputDest.includes(',') ? inputDest.split(',') : inputDest.split(/\s+/);
+        const province = (parts[0] || '').trim();
+        const city = (parts[1] || '').trim();
+        setActivePanel(null);
+        if (onSearch) {
+            onSearch(city, province, hotelName.trim(), inputDate1, inputDate2);
+        }
+    };
 
+    const dateText = inputDate1 || inputDate2
+        ? `${inputDate1 || '未定'} 至 ${inputDate2 || '未定'}`
+        : '选择入住与退房日期';
 
+    return (
+        <div className={styles.locationBar}>
+            <div className={styles.locationInfo}>
+                <button
+                    type="button"
+                    className={`${styles.infoBlock} ${activePanel === 'dest' ? styles.activeBlock : ''}`}
+                    onClick={() => togglePanel('dest')}
+                >
+                    <span>目的地 / 酒店</span>
+                    <strong>{inputDest}</strong>
+                    <small>{hotelName ? `酒店名：${hotelName}` : '可按酒店名筛选'}</small>
+                </button>
 
-    // 监听编辑栏中目的地变化
-    const destChangeHandler = (event) => {
-        setInputDest(event.target.value);
-        // inputDest = event.target.value;
+                <button
+                    type="button"
+                    className={`${styles.infoBlock} ${activePanel === 'date' ? styles.activeBlock : ''}`}
+                    onClick={() => togglePanel('date')}
+                >
+                    <span>入住日期</span>
+                    <strong>{dateText}</strong>
+                    <small>点击修改日期</small>
+                </button>
 
-    }
-    // 监听编辑栏中入住日期变化
-    const dateChangeHandler1 = (event) => {
-        setInputDate1(event.target.value);
+                <button
+                    type="button"
+                    className={`${styles.infoBlock} ${activePanel === 'room' ? styles.activeBlock : ''}`}
+                    onClick={() => togglePanel('room')}
+                >
+                    <span>客房及住客</span>
+                    <strong>{inputRoom} / {inputGuestNum} 人</strong>
+                    <small>点击修改房型与人数</small>
+                </button>
 
-    }
-    // 监听编辑栏中退房日期变化
-    const dateChangeHandler2 = (event) => {
-        setInputDate2(event.target.value);
-
-    }// 监听编辑栏中客房变化
-    const roomChangeHandler = (event) => {
-        setInputRoom(event.target.value);
-
-    }
-    // 监听编辑栏中人数变化
-    const guestNumChangeHandler = (event) => {
-        setInputGuestNum(event.target.value);
-
-    }
-
-    
-
-
-    const LocationInfo = () => {
-        return <div className={styles.locationInfo}>
-            {/* 目的地信息 */}
-            <div className={styles.destInfo}>
-                <div className={styles.destInfo1}>目的地</div>
-                <div className={styles.destInfo2}>{inputDest}</div>
-            </div>
-            {/* 住宿信息 */}
-            <div className={styles.lodgingInfo}>
-                <div className={styles.lodgingInfo1}>住宿日期</div>
-                <div className={styles.lodgingInfo2}>{inputDate1} 到 {inputDate2}</div>
-            </div>
-            {/* 客房信息 */}
-            <div className={styles.roomInfo}>
-                <div className={styles.roomInfo1}>客房及宾客</div>
-                <div className={styles.roomInfo2}>{inputRoom} / {inputGuestNum}</div>
-
-            </div>
-            {/* 编辑按钮 */}
-            <button className={styles.editInfoBtn} onClick={editDetailsHandler}>编辑</button>
-        </div>
-    }
-
-    const EditInfo = () => {
-        return <div className={styles.editInfo}>
-            {/* 在最上方放一个盒子，放关闭按钮 */}
-            <div className={styles.closeArea}>
-                <button className={styles.closeBtn} onClick={editDetailsHandler}>
-                    <img src={closeBtn}></img>
+                <button type="button" className={styles.searchBtn} onClick={handleSearch}>
+                    查找酒店
                 </button>
             </div>
-            <div className={styles.formBlock}>
-                <div className={styles.editBlock}>
-                    <div className={styles.editNotice} htmlFor='addr'>目的地</div>
-                    <select value={inputDest} onChange={destChangeHandler} className={styles.addrText} id ='addr'>
-                        <option >中国，深圳</option>
-                        <option>美国, 纽约</option>
-                        <option>日本, 东京</option>
-                        <option>荷兰, 阿姆斯特丹</option>
-                    </select>
-                    
+
+            {activePanel && (
+                <div className={styles.inlineEditor}>
+                    {activePanel === 'dest' && (
+                        <>
+                            <label>
+                                目的地
+                                <select value={inputDest} onChange={event => setInputDest(event.target.value)}>
+                                    {cityOptions.map(option => <option key={option}>{option}</option>)}
+                                </select>
+                            </label>
+                            <label>
+                                酒店名称
+                                <input
+                                    value={hotelName}
+                                    onChange={event => setHotelName(event.target.value)}
+                                    type="text"
+                                    placeholder="输入酒店名称（可选）"
+                                />
+                            </label>
+                        </>
+                    )}
+
+                    {activePanel === 'date' && (
+                        <>
+                            <label>
+                                入住日期
+                                <input value={inputDate1} onChange={event => setInputDate1(event.target.value)} type="date" />
+                            </label>
+                            <label>
+                                退房日期
+                                <input value={inputDate2} onChange={event => setInputDate2(event.target.value)} type="date" />
+                            </label>
+                        </>
+                    )}
+
+                    {activePanel === 'room' && (
+                        <>
+                            <label>
+                                房型偏好
+                                <select value={inputRoom} onChange={event => setInputRoom(event.target.value)}>
+                                    {roomOptions.map(option => <option key={option}>{option}</option>)}
+                                </select>
+                            </label>
+                            <label>
+                                住客人数
+                                <input
+                                    value={inputGuestNum}
+                                    onChange={event => setInputGuestNum(event.target.value)}
+                                    type="number"
+                                    min="1"
+                                />
+                            </label>
+                        </>
+                    )}
+
+                    <button type="button" className={styles.doneBtn} onClick={() => setActivePanel(null)}>
+                        完成
+                    </button>
                 </div>
-                <div className={styles.editBlock}>
-                    <div className={styles.editNotice} htmlFor='date'>住宿日期</div>
-                    <input value={inputDate1} onChange={dateChangeHandler1} className={styles.dateText} id='date' type='date'></input>
-                    <span> 到 </span>
-                    <input value={inputDate2} onChange={dateChangeHandler2} className={styles.dateText} id='date' type='date'></input>
-
-                </div>
-                <div className={styles.editBlock}>
-                    <div className={styles.editNotice} htmlFor='room'>客房及宾客</div>
-                    <select value={inputRoom} onChange={roomChangeHandler} className={styles.roomText} id='room'>
-                        <option>大床房</option>
-                        <option>双人房</option>
-                        <option>标准套房</option>
-                        <option>总统套房</option>
-
-                    </select>
-                    {/* <input value={inputRoom} onChange={roomChangeHandler} className={styles.roomText} id='room' type='text' placeholder='请选择客房'></input> */}
-                    <input value={inputGuestNum} onChange={guestNumChangeHandler} className={styles.roomText} id='room' type='number' placeholder='请输入人数'></input>
-                </div>
-            </div>
-
-            <div className={styles.searchArea}>
-                {/* <button className={styles.sureBtn}>确定</button> */}
-                <button className={styles.searchBtn}>查找酒店</button>
-            </div>
-
-
+            )}
         </div>
-
-    }
-
-    const MapInfo = () => {
-        return <div className={styles.mapInfo}>
-        </div>
-    }
-
-
-
-
-    // 定位栏整体
-    return <div className={styles.locationBar}>
-        {/* 详细内容，只有在未点击时显示 */}
-        {!editDetails && <LocationInfo />}
-        {/* 表单，在点击编辑按钮后才会出现，用于编辑客户信息 */}
-        {editDetails && <EditInfo />}
-        {/* 地图栏 */}
-        <MapInfo />
-
-
-
-    </div>
-
-}
-
+    );
+};
 
 export default LocationBar;

@@ -34,8 +34,9 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter{
         http.csrf().disable()
                 .sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 .and().authorizeRequests()
-                .antMatchers("/user/**").anonymous()
+                .antMatchers("/user/login", "/user/register/**").permitAll()
                 .antMatchers("/public/**").permitAll()
+                .antMatchers("/uploads/**").permitAll()
                 .antMatchers("/guest/**").permitAll()//待定 用于注册后使用
                 .anyRequest().authenticated();
         http.addFilterBefore(jwtAuthenticationTokenFilter, UsernamePasswordAuthenticationFilter.class);

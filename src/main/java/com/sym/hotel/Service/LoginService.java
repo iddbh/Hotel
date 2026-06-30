@@ -1,9 +1,9 @@
-package com.sym.hotel.Service;
+package com.sym.hotel.service;
 
-import com.sym.hotel.domain.ResponseResult;
-import com.sym.hotel.pojo.Guest;
+import com.sym.hotel.common.ResponseResult;
 
 public interface LoginService {
-    ResponseResult login(String username,String password);
+    ResponseResult login(String username, String password);
+
     ResponseResult logout();
 }

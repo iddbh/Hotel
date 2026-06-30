@@ -1,0 +1,102 @@
+# ============================================
+# docker-compose.yml
+# 一键启动全部服务: MySQL + Redis + Spring Boot + React/Nginx
+#
+# 启动: docker compose up -d
+# 停止: docker compose down
+# 查看日志: docker compose logs -f backend
+# ============================================
+
+version: "3.9"
+
+services:
+  # ==================== MySQL 数据库 ====================
+  mysql:
+    image: mysql:8.0
+    container_name: hotel-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: hotel_system
+      MYSQL_CHARSET: utf8mb4
+      MYSQL_COLLATION: utf8mb4_unicode_ci
+    ports:
+      - "3308:3306"                      # 映射到3308，避免与本地MySQL冲突
+    volumes:
+      - mysql_data:/var/lib/mysql        # 数据持久化
+      - ./src/main/resources/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+      - ./src/main/resources/test-data.sql:/docker-entrypoint-initdb.d/02-test-data.sql
+      - ./src/main/resources/seed-more-hotels.sql:/docker-entrypoint-initdb.d/03-seed-more-hotels.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot123"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    networks:
+      - hotel-net
+
+  # ==================== Redis 缓存 ====================
+  redis:
+    image: redis:7-alpine
+    container_name: hotel-redis
+    restart: unless-stopped
+    ports:
+      - "6381:6379"                      # 映射到6381，避免与本地Redis冲突
+    volumes:
+      - redis_data:/data                 # 数据持久化
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - hotel-net
+
+  # ==================== Spring Boot 后端 ====================
+  backend:
+    build:
+      context: .                         # Dockerfile 在项目根目录
+      dockerfile: Dockerfile
+    container_name: hotel-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy       # 等 MySQL 健康检查通过
+      redis:
+        condition: service_healthy       # 等 Redis 健康检查通过
+    environment:
+      # 覆盖 application.yml 中的数据源配置
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/hotel_system?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root123
+      SPRING_REDIS_HOST: redis
+      SPRING_REDIS_PORT: 6379
+    ports:
+      - "8081:8080"
+    networks:
+      - hotel-net
+
+  # ==================== React 前端 (Nginx) ====================
+  frontend:
+    build:
+      context: ./frontend                # 前端 Dockerfile 在 frontend/ 目录
+      dockerfile: Dockerfile
+    container_name: hotel-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend                           # 等后端容器启动（不等就绪，nginx 自带重试）
+    ports:
+      - "8088:80"                         # 浏览器访问 http://localhost:8088
+    networks:
+      - hotel-net
+
+# ==================== 数据卷 ====================
+volumes:
+  mysql_data:
+  redis_data:
+
+# ==================== 网络 ====================
+networks:
+  hotel-net:
+    driver: bridge

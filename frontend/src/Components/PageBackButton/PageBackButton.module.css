@@ -1,0 +1,29 @@
+.backButton {
+  position: fixed;
+  top: 18px;
+  left: 18px;
+  z-index: 20;
+  border: 1px solid rgba(11, 92, 173, 0.2);
+  background: rgba(255, 255, 255, 0.92);
+  color: #0b3b75;
+  padding: 10px 16px;
+  border-radius: 999px;
+  box-shadow: 0 8px 24px rgba(18, 38, 63, 0.12);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+  backdrop-filter: blur(8px);
+}
+
+.backButton:hover {
+  background: #0b5cad;
+  color: #ffffff;
+}
+
+@media (max-width: 760px) {
+  .backButton {
+    top: 10px;
+    left: 10px;
+    padding: 8px 12px;
+  }
+}

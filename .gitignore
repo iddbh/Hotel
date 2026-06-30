@@ -31,3 +31,13 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Docker ###
+.env
+docker/certs/
+mysqlpw.txt
+.claude/
+
+### Frontend build ###
+frontend/build/
+frontend/node_modules/

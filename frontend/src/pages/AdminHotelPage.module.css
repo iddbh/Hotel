@@ -1,0 +1,340 @@
+.page {
+  min-height: 100vh;
+  padding: 8vh 6vw;
+  background: linear-gradient(135deg, #eef6ff 0%, #f8fafc 100%);
+}
+
+.panel {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 34px;
+  border: 1px solid #d0d7e2;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 18px 45px rgba(18, 38, 63, 0.12);
+}
+
+.header {
+  margin-bottom: 24px;
+}
+
+.header p,
+.hotelTitle p {
+  margin: 0 0 8px;
+  color: #0b5cad;
+  font-weight: 800;
+}
+
+.header h1,
+.hotelTitle h2 {
+  margin: 0 0 8px;
+  color: #101828;
+}
+
+.header h1 {
+  font-size: 34px;
+}
+
+.header span,
+.card p,
+.hotelTitle span,
+.empty {
+  color: #667085;
+}
+
+.message {
+  margin-bottom: 20px;
+  padding: 12px 14px;
+  border: 1px solid #b2ddff;
+  border-radius: 8px;
+  background: #eff8ff;
+  color: #175cd3;
+}
+
+.topGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.card,
+.hotelList,
+.dashboard {
+  border: 1px solid #e4e7ec;
+  border-radius: 14px;
+  background: #fbfcfe;
+}
+
+.card {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+}
+
+.card h2 {
+  margin: 0;
+  color: #182230;
+}
+
+.card input,
+.editHotelForm input,
+.typeRow input,
+.newTypeForm input {
+  height: 42px;
+  border: 1px solid #cfd7e3;
+  border-radius: 8px;
+  padding: 0 12px;
+  color: #182230;
+  background: #ffffff;
+  font-size: 14px;
+}
+
+.card button,
+.sectionHead button,
+.editHotelForm button,
+.typeRow button,
+.newTypeForm button {
+  border: none;
+  background: #0b5cad;
+  color: #ffffff;
+  padding: 11px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.claimSearch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 86px;
+  gap: 10px;
+}
+
+.claimResults {
+  display: grid;
+  gap: 10px;
+  max-height: 260px;
+  overflow: auto;
+}
+
+.claimItem {
+  display: grid;
+  gap: 6px;
+  border: 1px solid #d0d7e2;
+  border-radius: 10px;
+  padding: 12px;
+  background: #ffffff;
+  color: #182230;
+  text-align: left;
+  cursor: pointer;
+}
+
+.claimItem span {
+  color: #667085;
+  font-size: 13px;
+}
+
+.claimItem em {
+  width: fit-content;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.activeClaimItem {
+  border-color: #0b5cad;
+  background: #eff8ff;
+}
+
+.claimable {
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.claimed {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.claimPreview {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid #b2ddff;
+  border-radius: 10px;
+  background: #eff8ff;
+  color: #0b3b75;
+}
+
+.claimPreview span {
+  color: #344054;
+  font-size: 13px;
+}
+
+.card button:disabled,
+.editHotelForm button:disabled,
+.typeRow button:disabled,
+.newTypeForm button:disabled {
+  background: #98a2b3;
+  cursor: not-allowed;
+}
+
+.manageArea {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 22px;
+  align-items: flex-start;
+}
+
+.hotelList,
+.dashboard {
+  padding: 20px;
+}
+
+.sectionHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.sectionHead h2 {
+  margin: 0;
+  color: #182230;
+}
+
+.hotelItem {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 14px;
+  border: 1px solid #d0d7e2;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #182230;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hotelItem span {
+  color: #667085;
+  font-size: 13px;
+}
+
+.activeHotel {
+  border-color: #0b5cad;
+  background: #eff8ff;
+  box-shadow: 0 8px 20px rgba(11, 92, 173, 0.12);
+}
+
+.hotelTitle {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.metricGrid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.metricGrid div {
+  padding: 16px;
+  border: 1px solid #d6e7ff;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.metricGrid span {
+  display: block;
+  margin-bottom: 8px;
+  color: #667085;
+  font-size: 13px;
+}
+
+.metricGrid strong {
+  color: #0b3b75;
+  font-size: 21px;
+}
+
+.editHotelForm,
+.newTypeForm {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+  padding: 18px;
+  border: 1px solid #e4e7ec;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.editHotelForm h3,
+.newTypeForm h3,
+.typeSection h3 {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #182230;
+}
+
+.typeSection {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.typeRow {
+  display: grid;
+  grid-template-columns: 1fr 120px 1.4fr 190px 80px 90px;
+  gap: 10px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid #e4e7ec;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.typeStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.typeStats span {
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: #eef6ff;
+  color: #0b3b75;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.newTypeForm {
+  grid-template-columns: 1fr 120px 1.4fr 110px 110px 110px;
+}
+
+@media (max-width: 980px) {
+  .topGrid,
+  .manageArea,
+  .metricGrid,
+  .editHotelForm,
+  .newTypeForm,
+  .typeRow {
+    grid-template-columns: 1fr;
+  }
+
+  .page {
+    padding: 7vh 4vw;
+  }
+
+  .panel {
+    padding: 22px;
+  }
+}

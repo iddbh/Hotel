@@ -1,28 +1,35 @@
 package com.sym.hotel.controller;
 
-import com.sym.hotel.Service.HotelService;
-import com.sym.hotel.Service.imp.GuestService;
-import com.sym.hotel.Service.imp.ManagerServiceImp;
-import com.sym.hotel.Service.imp.MessageService;
-import com.sym.hotel.Service.imp.returnClass.Analyse;
-import com.sym.hotel.Service.imp.returnClass.Selected;
-import com.sym.hotel.Service.imp.returnClass.SerAndPri;
-import com.sym.hotel.domain.LoginGuest;
-import com.sym.hotel.domain.ResponseResult;
-import com.sym.hotel.pojo.Message;
-import com.sym.hotel.pojo.Record;
-import com.sym.hotel.Service.imp.returnClass.ReturnRecord;
+import com.sym.hotel.service.HotelService;
+import com.sym.hotel.service.impl.GuestService;
+import com.sym.hotel.service.impl.ManagerServiceImp;
+import com.sym.hotel.service.impl.MessageService;
+import com.sym.hotel.bootstrap.DataInitializer;
+import com.sym.hotel.vo.Analyse;
+import com.sym.hotel.vo.ReturnRecord;
+import com.sym.hotel.vo.Selected;
+import com.sym.hotel.vo.SerAndPri;
+import com.sym.hotel.common.LoginGuest;
+import com.sym.hotel.common.ResponseResult;
+import com.sym.hotel.entity.Message;
+import com.sym.hotel.entity.Record;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.text.DateFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -51,26 +58,26 @@ public class GuestController {
         return guestService.modifyRoom(roomNum, hotelId, price, service);
     }
     @Autowired
-    public com.sym.hotel.Service.imp.addData adddata;
+    private DataInitializer dataInitializer;
 
     @Autowired
     private HotelService hotelService;
 
-    //    @PostMapping("/modifyorder")
-//    public ResponseResult ModifyOrder(@RequestBody Record record){
-//        return hotelService.modifyOrder(record);
-//    }
     @GetMapping("/add")
-    public ResponseResult add(){
-        adddata.add();
-        return new ResponseResult(200,"ok","insert");
+    public ResponseResult add() {
+        dataInitializer.add();
+        return new ResponseResult(200, "ok", "insert");
     }
     @PostMapping("/book")
-    public ResponseResult Book(@RequestParam("room") Integer roomNum,@RequestParam("hotel") Integer hotelId, @RequestParam("startTime") String start, @RequestParam("endTime") String end) throws ParseException {
+    public ResponseResult Book(@RequestParam("room") Integer roomNum,
+                               @RequestParam("hotel") Integer hotelId,
+                               @RequestParam(value = "roomTypeId", required = false) Integer roomTypeId,
+                               @RequestParam("startTime") String start,
+                               @RequestParam("endTime") String end) throws ParseException {
         DateFormat fmt = new SimpleDateFormat("yyyy-MM-dd");
         Date startTime = fmt.parse(start);
         Date endTime = fmt.parse(end);
-        return hotelService.book(roomNum,hotelId, startTime, endTime);
+        return hotelService.book(roomNum, hotelId, roomTypeId, startTime, endTime);
     }
 
     @PostMapping("/cancelorder")
@@ -105,9 +112,17 @@ public class GuestController {
     public ResponseResult pointShopping(@RequestParam("id")int id){
         return hotelService.pointShopping(id);
     }
+    @GetMapping("/pointShop")
+    public ResponseResult pointShopItems(){
+        return hotelService.pointShopItems();
+    }
     @PostMapping("topUp")
     public ResponseResult topUp(@RequestParam("money")double money){
         return hotelService.topUp(money);
+    }
+    @GetMapping("transactions")
+    public ResponseResult accountTransactions(){
+        return hotelService.accountTransactions();
     }
     @PostMapping("collect")
     public ResponseResult collect(@RequestParam("hotelId")int hotelId){
@@ -124,6 +139,35 @@ public class GuestController {
     @PostMapping("evaluate")
     public String evaluate(@RequestParam("statement")String statement, @RequestParam("picture")String picture, @RequestParam("score") String score, @RequestParam("video") String video, @RequestParam("recordId")int recordId){
         return hotelService.evaluate(statement,picture,score,video,recordId);
+    }
+    @PostMapping("/evaluation/upload")
+    public ResponseResult uploadEvaluationImage(@RequestParam("file") MultipartFile file) throws IOException {
+        if (file == null || file.isEmpty()) {
+            return new ResponseResult(400, "图片不能为空");
+        }
+        String contentType = file.getContentType();
+        if (contentType == null || !contentType.startsWith("image/")) {
+            return new ResponseResult(400, "只支持图片文件");
+        }
+        if (file.getSize() > 3 * 1024 * 1024) {
+            return new ResponseResult(400, "图片不能超过 3MB");
+        }
+        String originalFilename = file.getOriginalFilename();
+        String extension = ".jpg";
+        if (originalFilename != null && originalFilename.contains(".")) {
+            extension = originalFilename.substring(originalFilename.lastIndexOf(".")).toLowerCase();
+        }
+        if (!List.of(".jpg", ".jpeg", ".png", ".webp", ".gif").contains(extension)) {
+            return new ResponseResult(400, "图片格式仅支持 jpg/png/webp/gif");
+        }
+        Path uploadDir = Paths.get(System.getProperty("java.io.tmpdir"), "hotel-uploads", "evaluations")
+            .toAbsolutePath()
+            .normalize();
+        Files.createDirectories(uploadDir);
+        String filename = UUID.randomUUID() + extension;
+        Path targetPath = uploadDir.resolve(filename);
+        file.transferTo(targetPath.toFile());
+        return new ResponseResult(200, "上传成功", Map.of("url", "/uploads/evaluations/" + filename));
     }
     @PostMapping("showEvaluation")
     public List<Map<String, String>> showEvaluation(int hotelId){

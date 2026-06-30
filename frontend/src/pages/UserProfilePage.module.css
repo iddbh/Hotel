@@ -1,0 +1,303 @@
+.page {
+  min-height: 95vh;
+  padding: 8vh 10vw;
+  background: #f6f8fb;
+}
+
+.panel {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 36px;
+  background: #ffffff;
+  border: 1px solid #e3e8ef;
+  border-radius: 8px;
+  box-shadow: 0 12px 30px rgba(18, 38, 63, 0.08);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.kicker {
+  margin: 0 0 8px;
+  color: #5b6f8f;
+  font-size: 14px;
+}
+
+.header h1 {
+  margin: 0;
+  color: #182230;
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.logoutButton {
+  border: 1px solid #d0d7e2;
+  background: #ffffff;
+  color: #344054;
+  padding: 10px 18px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.logoutButton:hover {
+  background: #f2f4f7;
+}
+
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 28px;
+}
+
+.summaryItem {
+  padding: 18px;
+  border: 1px solid #e4e7ec;
+  border-radius: 8px;
+  background: #fbfcfe;
+}
+
+.summaryItem span {
+  display: block;
+  color: #667085;
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+
+.summaryItem strong {
+  color: #182230;
+  font-size: 22px;
+}
+
+.walletPanel,
+.transactionPanel {
+  margin-bottom: 28px;
+  padding: 22px;
+  border: 1px solid #b9d6ff;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #eff6ff 0%, #ffffff 100%);
+}
+
+.walletHeader,
+.transactionHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+  margin-bottom: 16px;
+}
+
+.walletHeader h2,
+.transactionHeader h2 {
+  margin: 0 0 6px;
+  color: #0b3b75;
+  font-size: 22px;
+}
+
+.walletHeader p {
+  margin: 0;
+  color: #475467;
+}
+
+.walletHeader strong {
+  color: #0b3b75;
+  font-size: 20px;
+  white-space: nowrap;
+}
+
+.rechargeForm {
+  display: flex;
+  gap: 12px;
+}
+
+.rechargeForm input {
+  flex: 1;
+  height: 44px;
+  border: 1px solid #94bff5;
+  border-radius: 8px;
+  padding: 0 14px;
+  color: #182230;
+  font-size: 16px;
+}
+
+.rechargeForm button,
+.transactionHeader button {
+  border: none;
+  background: #0b5cad;
+  color: #ffffff;
+  padding: 12px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.rechargeForm button:disabled {
+  background: #98a2b3;
+  cursor: not-allowed;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 20px;
+}
+
+.form label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #344054;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.form input,
+.form select {
+  height: 42px;
+  border: 1px solid #cfd7e3;
+  border-radius: 6px;
+  padding: 0 12px;
+  color: #182230;
+  background: #ffffff;
+  font-size: 15px;
+}
+
+.message {
+  grid-column: 1 / -1;
+  color: #175cd3;
+  background: #eff8ff;
+  border: 1px solid #b2ddff;
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+
+.actions {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 4px;
+}
+
+.actions button {
+  border: none;
+  background: #175cd3;
+  color: #ffffff;
+  padding: 12px 22px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.actions button:disabled {
+  background: #98a2b3;
+  cursor: not-allowed;
+}
+
+.actions a {
+  color: #175cd3;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.transactionPanel {
+  margin-top: 28px;
+  margin-bottom: 0;
+  border-color: #d0d7e2;
+  background: #ffffff;
+}
+
+.transactionList {
+  display: grid;
+  gap: 12px;
+}
+
+.transactionItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 14px 16px;
+  border: 1px solid #e4e7ec;
+  border-radius: 8px;
+  background: #fbfcfe;
+}
+
+.transactionItem div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.transactionItem strong {
+  color: #182230;
+}
+
+.transactionItem span,
+.transactionItem small,
+.emptyTransactions {
+  color: #667085;
+}
+
+.amountIn,
+.amountOut {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  font-size: 18px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.amountIn {
+  color: #027a48;
+}
+
+.amountOut {
+  color: #b42318;
+}
+
+.amountIn small,
+.amountOut small {
+  color: #667085;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+@media (max-width: 760px) {
+  .page {
+    padding: 5vh 5vw;
+  }
+
+  .panel {
+    padding: 24px;
+  }
+
+  .header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .summaryGrid,
+  .form {
+    grid-template-columns: 1fr;
+  }
+
+  .walletHeader,
+  .transactionHeader,
+  .rechargeForm,
+  .transactionItem {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .amountIn,
+  .amountOut {
+    align-items: flex-start;
+  }
+}

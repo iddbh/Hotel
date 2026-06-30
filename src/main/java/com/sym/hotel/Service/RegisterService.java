@@ -1,14 +1,11 @@
-package com.sym.hotel.Service;
+package com.sym.hotel.service;
 
-import com.sym.hotel.domain.ResponseResult;
-import com.sym.hotel.pojo.Guest;
-import com.sym.hotel.pojo.Manager;
-
-import javax.mail.MessagingException;
-import java.io.IOException;
+import com.sym.hotel.common.ResponseResult;
+import com.sym.hotel.entity.Guest;
+import com.sym.hotel.entity.Manager;
 
 public interface RegisterService {
-    String sendCode(String email) throws MessagingException, IOException;
-    ResponseResult register(Guest guest) ;
+    ResponseResult register(Guest guest);
+
     ResponseResult registerAsManager(Manager manager);
 }

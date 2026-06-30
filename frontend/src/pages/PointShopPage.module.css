@@ -1,0 +1,147 @@
+.page {
+  min-height: 100vh;
+  padding: 8vh 10vw;
+  background: #f6f8fb;
+  color: #1f2937;
+}
+
+.hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 3vw;
+  margin-bottom: 3vh;
+  padding: 28px 32px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 10px 26px rgba(31, 41, 55, .12);
+}
+
+.hero p {
+  margin: 0 0 .8vh;
+  color: #6b7280;
+  font-size: 1.5vh;
+  font-weight: 700;
+  letter-spacing: .08em;
+}
+
+.hero h1 {
+  margin: 0 0 1vh;
+  color: #1f2937;
+  font-size: 3.2vh;
+}
+
+.hero span {
+  color: #4b5563;
+  font-size: 1.6vh;
+}
+
+.pointsCard {
+  min-width: 180px;
+  padding: 18px 22px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fbfcfe;
+  text-align: center;
+}
+
+.pointsCard span {
+  display: block;
+  margin-bottom: 8px;
+  color: #6b7280;
+  font-size: 1.4vh;
+}
+
+.pointsCard strong {
+  color: #111827;
+  font-size: 3vh;
+}
+
+.message,
+.state {
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  border: 1px solid #b2ddff;
+  border-radius: 8px;
+  background: #eff8ff;
+  color: #175cd3;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.6vw;
+}
+
+.card {
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 10px 26px rgba(31, 41, 55, .12);
+}
+
+.card img {
+  display: block;
+  width: 100%;
+  height: 20vh;
+  min-height: 150px;
+  object-fit: cover;
+}
+
+.cardBody {
+  padding: 2vh 1.4vw;
+}
+
+.cardBody h2 {
+  margin: 0 0 .8vh;
+  color: #111827;
+  font-size: 2.1vh;
+}
+
+.cardBody p {
+  min-height: 44px;
+  color: #6b7280;
+  font-size: 1.5vh;
+}
+
+.cardFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cardFoot strong {
+  color: #111827;
+}
+
+.cardFoot button {
+  border: none;
+  background: #444054;
+  color: #ffffff;
+  padding: 10px 16px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.cardFoot button:hover {
+  background: #696676;
+}
+
+.cardFoot button:disabled {
+  background: #9ca3af;
+  cursor: not-allowed;
+}
+
+@media (max-width: 760px) {
+  .page {
+    padding: 7vh 5vw;
+  }
+
+  .hero {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

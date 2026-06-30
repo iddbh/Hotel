@@ -36,3 +36,25 @@
     transform: rotate(360deg);
   }
 }
+
+/* 全局加载/错误/空态样式 */
+.state-loading {
+  text-align: center;
+  padding: 60px 40px;
+  color: #666;
+  font-size: 2vh;
+}
+
+.state-error {
+  text-align: center;
+  padding: 60px 40px;
+  color: #d32f2f;
+  font-size: 2vh;
+}
+
+.state-empty {
+  text-align: center;
+  padding: 60px 40px;
+  color: #999;
+  font-size: 2vh;
+}

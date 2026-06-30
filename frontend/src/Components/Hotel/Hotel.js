@@ -1,55 +1,63 @@
+import { useNavigate } from 'react-router-dom';
 import styles from './Hotel.module.css'
 
-const Hotel = () => {
-    //酒店整体
+const defaultHotelImages = [
+    'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=80',
+    'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=900&q=80',
+    'https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?auto=format&fit=crop&w=900&q=80',
+    'https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=900&q=80',
+    'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=900&q=80',
+];
+
+const Hotel = ({ hotelId, hotelName, types = [], isStarred = false, startDate = '', endDate = '' }) => {
+    const navigate = useNavigate();
+    const goDetail = () => navigate(`/hotel/${hotelId}`, { state: { hotelName, startDate, endDate } });
+    const image = defaultHotelImages[Math.abs(Number(hotelId) || 0) % defaultHotelImages.length];
+
+    // 浠庢埧鍨嬫暟鎹腑鎻愬彇鏄剧ず淇℃伅
+    const typeNames = [...new Set(types.map(t => t.roomType))].join(' / ') || '璞崕閰掑簵';
+    const minPrice = types.length > 0
+        ? Math.min(...types.map(t => t.price))
+        : null;
+    const serviceSummary = types.length > 0
+        ? types[0].service || ''
+        : '';
+
     return <div className={styles.hotelBlocks}>
-        {/* 酒店信息 */}
         <div className={styles.hotelInfo}>
-            {/* 图片 */}
             <div className={styles.hotelImg}>
-                <a href='#'>
-                    <img src='./logo192.png'/>
-                </a>
+                <span onClick={goDetail} style={{ cursor: 'pointer' }}>
+                    <img src={image} alt={hotelName || 'hotel image'} loading="lazy" decoding="async" />
+                </span>
             </div>
-            {/* 酒店详细信息 */}
             <div className={styles.hotelDetail}>
-                {/* 酒店名称 */}
                 <div className={styles.hotelName}>
-                    <a href='#'>
-                        {/* 酒店中文名称 */}
-                        <div className={styles.hotelNameCN}>塘朗大酒店专家公寓</div>
-                        {/* 酒店英文名称 */}
-                        <div className={styles.hotelNameEN}>TangLang Hotel faculty only</div>
-                    </a>
-                                       
+                    <span onClick={goDetail} style={{ cursor: 'pointer' }}>
+                        <div className={styles.hotelNameCN}>
+                            {isStarred && '猸?'}{hotelName || `閰掑簵 #${hotelId}`}
+                        </div>
+                        <div className={styles.hotelNameEN}>
+                            {typeNames} {minPrice != null && `| ¥${minPrice}起`}
+                        </div>
+                    </span>
                 </div>
-                {/* 地址信息 */}
                 <div className={styles.hotelAddr}>
-                    深圳市南山区桃园街道1088号
+                    {serviceSummary}
                 </div>
-                {/* 文字简介 */}
                 <div className={styles.hotelIntro}>
-                欢迎莅临下榻安吉 JW 万豪酒店，在中国竹乡畅享惬意休闲体验，
-                在高尔夫俱乐部尽情挥杆试技。
+                    房型数量: {types.length} 种 | 最低价格: {minPrice != null ? `¥${minPrice}/晚` : '暂无'}
                 </div>
-                
-
-
             </div>
-            {/* 酒店logo */}
             <div className={styles.hotelLogo}>
-            <img src='./logo192.png'/>
+                <img src={image} alt={hotelName || 'hotel image'} loading="lazy" decoding="async" />
             </div>
-
-
         </div>
-        {/* 酒店预订 */}
         <div className={styles.hotelBooking}>
-            <button className={styles.hotelBookingBtn}>立即预订</button>
+            <button className={styles.hotelBookingBtn} onClick={goDetail}>
+                绔嬪嵆棰勮
+            </button>
         </div>
-        
     </div>
-
 }
 
 export default Hotel;

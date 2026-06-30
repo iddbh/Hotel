@@ -1,0 +1,38 @@
+# ============================================
+# .dockerignore — 排除不需要打进镜像的文件
+# ============================================
+
+# IDE 配置
+.idea/
+.vscode/
+*.iml
+.claude/
+
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# 前端（后端镜像不需要）
+frontend/
+
+# Maven 构建产物（在镜像里重新编译）
+target/*
+!target/*.jar
+
+# 本地 JAR（Maven 中央仓库已有）
+*.jar
+!target/*.jar
+
+# 文档
+*.md
+*.txt
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# Node（在后端镜像中不需要）
+node_modules/
+package.json
+package-lock.json

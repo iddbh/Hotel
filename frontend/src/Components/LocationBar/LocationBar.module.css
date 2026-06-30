@@ -1,160 +1,122 @@
 .locationBar {
-    /* width: 100vw; */
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    /* height: 23vh; */
-    margin: 5px 0;
-    padding: 0 9vw;
-    background-color: white;
-    box-shadow: 0 0 10px rgb(0, 0, 0,.3);
+    gap: 14px;
+    margin: 8px 0 18px;
+    padding: 18px 9vw;
+    background: #ffffff;
+    border-bottom: 1px solid #d6deea;
+    box-shadow: 0 8px 22px rgba(15, 39, 66, .12);
 }
 
-.locationInfo{
-    display: flex;
-    width: 81vw;
-    justify-content: space-between;
-    align-items: center;
-    height: 15vh;
-    /* margin: 0 9vw; */
-    /* background-color: #bfa; */
-    border-bottom: 1px #dfdfdf solid;
+.locationInfo {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 150px;
+    gap: 12px;
+    align-items: stretch;
 }
 
-.destInfo, .lodgingInfo, .roomInfo{
-    width: 20vw;
-    height: 100%;
-    padding: 1vw;
-    /* background-color: #bfa; */
+.infoBlock {
+    display: grid;
+    gap: 6px;
+    min-height: 88px;
+    padding: 14px 16px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #f8fafc;
+    color: #172033;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
 }
 
-.destInfo1, .lodgingInfo1, .roomInfo1{
-    /* align-items: center; */
-    width: 18vw;
-    padding-top: 1vw;
-    /* padding-left: 1vw; */
-    font-size: 1vh;
-}
-.destInfo2, .lodgingInfo2, .roomInfo2{
-    /* align-items: center; */
-    width: 18vw;
-    padding : 1vw 0;
-    font-size: 2vh;
+.infoBlock:hover,
+.activeBlock {
+    border-color: #0f766e;
+    box-shadow: 0 8px 18px rgba(15, 118, 110, .12);
+    transform: translateY(-1px);
 }
 
-.editInfo{
-    display: flex;
-    flex-direction: column;
-    width: 81vw;
-    height: 40vh;
-    border-bottom: 1px #dfdfdf solid;
-
-    /* background-color: #bfa; */
-
-}
-.closeArea{
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    padding-right: 3vw;
-    width: 100%;
-    height: 4vh;
-    margin: 1vh auto;
-    /* border-bottom: 1px #dfdfdf solid; */
-    /* background-color: #fff; */
+.infoBlock span {
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 800;
 }
 
-.closeBtn{
-    background-color: #fff;
+.infoBlock strong {
+    color: #0f2742;
+    font-size: 18px;
+}
+
+.infoBlock small {
+    color: #475569;
+}
+
+.searchBtn,
+.doneBtn {
     border: none;
+    border-radius: 8px;
+    background: #172033;
+    color: #ffffff;
+    font-weight: 900;
+    cursor: pointer;
 }
 
-.formBlock{
-    display: flex;
-    flex-direction: row;
-    justify-content: space-between;
-    align-content: center;
-    height: 20vh;
-    padding: 1vw;
-    /* border-bottom: 1px #dfdfdf solid; */
-
-    
-}
-.editBlock{
-    /* display: flex; */
-    margin: 2vh 0;
-    width: 20vw;
-    height: 100%;
-    /* background-color: lightpink; */
-}
-.editNotice{
-    /* display: block; */
-    width: 100%;
-    margin: .5vh 0;
-    /* background-color: #bfa; */
-}
-.addrText{
-    width: 100%;
-    height: 7vh;
-    font-size: 2vh;
-}
-.dateText{
-    width: 9vw;
-    height: 7vh;
-    font-size: 2vh;
-}
-.roomText{
-    width: 9vw;
-    margin: 0 .2vw;
-    height: 7vh;
-    font-size: 2vh;
+.searchBtn {
+    min-height: 88px;
+    font-size: 17px;
 }
 
-.searchArea{
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    height: 10vh;
-    /* background-color: #bfa; */
-    padding:0 3vw;
+.searchBtn:hover,
+.doneBtn:hover {
+    background: #fbbf24;
+    color: #172033;
 }
 
-.searchBtn, .sureBtn{
-    width: 15vw;
-    height: 5vh;
-    background-color: #444054;
-    font-size: 2vh;
-    border: none;
-    color: #fff;
-    margin: 0 1vw;
-}
-.searchBtn:hover, .sureBtn:hover{
-    background-color: #696676;
-    
+.inlineEditor {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) 110px;
+    gap: 12px;
+    align-items: end;
+    padding: 16px;
+    border: 1px solid #d6deea;
+    border-radius: 8px;
+    background: #f8fafc;
 }
 
-
-
-
-
-
-.editInfoBtn{
-    width:10vw;
-    height: 5vh;
-    background-color: #fff;
-    font-size: 2vh;
-}
-.editInfoBtn:hover{
-    background-color: #444054;
-    color: #fff;
-    border: none;
+.inlineEditor label {
+    display: grid;
+    gap: 8px;
+    color: #172033;
+    font-weight: 800;
 }
 
-.mapInfo {
-    display: flex;
-    width: 90%;
-    margin: 1vh 0;
-    height: 5vh;
+.inlineEditor input,
+.inlineEditor select {
+    height: 42px;
+    border: 1px solid #9aa9bc;
+    border-radius: 6px;
+    padding: 0 12px;
+    background: #ffffff;
+    color: #111827;
+    font-size: 15px;
 }
 
+.doneBtn {
+    height: 42px;
+}
 
+@media (max-width: 900px) {
+    .locationBar {
+        padding: 14px 5vw;
+    }
+
+    .locationInfo,
+    .inlineEditor {
+        grid-template-columns: 1fr;
+    }
+
+    .searchBtn {
+        min-height: 52px;
+    }
+}

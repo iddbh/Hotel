@@ -1,0 +1,153 @@
+.page {
+  min-height: 100vh;
+  padding: 8vh 10vw;
+  background: #f6f8fb;
+  color: #1f2937;
+}
+
+.headerCard {
+  margin-bottom: 3vh;
+  padding: 28px 32px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 10px 26px rgba(31, 41, 55, .12);
+}
+
+.headerCard p {
+  margin: 0 0 .8vh;
+  color: #6b7280;
+  font-size: 1.5vh;
+  font-weight: 700;
+  letter-spacing: .08em;
+}
+
+.headerCard h1 {
+  margin: 0 0 1vh;
+  color: #1f2937;
+  font-size: 3.2vh;
+}
+
+.headerCard span {
+  color: #4b5563;
+  font-size: 1.6vh;
+}
+
+.state,
+.error {
+  padding: 18px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #4b5563;
+  box-shadow: 0 10px 26px rgba(31, 41, 55, .08);
+}
+
+.error {
+  border-color: #fecdca;
+  color: #b42318;
+  background: #fff5f5;
+}
+
+.list {
+  display: grid;
+  gap: 2vh;
+}
+
+.orderCard {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 22px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 10px 26px rgba(31, 41, 55, .12);
+}
+
+.orderInfo {
+  flex: 1;
+}
+
+.orderTitle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.orderTitle h2 {
+  margin: 0;
+  color: #111827;
+  font-size: 2.2vh;
+}
+
+.activeBadge,
+.expiredBadge {
+  padding: 5px 10px;
+  border-radius: 4px;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.activeBadge {
+  background: #027a48;
+}
+
+.expiredBadge {
+  background: #6b7280;
+}
+
+.detailGrid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.detailGrid div {
+  padding: 12px;
+  border: 1px solid #edf0f4;
+  border-radius: 6px;
+  background: #fbfcfe;
+}
+
+.detailGrid span {
+  display: block;
+  margin-bottom: 6px;
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.detailGrid strong {
+  color: #111827;
+}
+
+.cancelButton {
+  border: none;
+  background: #ee5b46;
+  color: #ffffff;
+  padding: 12px 20px;
+  cursor: pointer;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cancelButton:hover {
+  background: #c24132;
+}
+
+@media (max-width: 900px) {
+  .page {
+    padding: 7vh 5vw;
+  }
+
+  .orderCard {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .detailGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+}

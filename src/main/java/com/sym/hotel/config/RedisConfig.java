@@ -1,6 +1,6 @@
 package com.sym.hotel.config;
 
-import com.sym.hotel.Util.FastJsonRedisSerializer;
+import com.sym.hotel.util.FastJsonRedisSerializer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
