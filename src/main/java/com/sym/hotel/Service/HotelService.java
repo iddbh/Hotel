@@ -16,6 +16,8 @@ public interface HotelService {
 
     ResponseResult hotelSummariesOfCity(String location, String name);
 
+    ResponseResult hotelSummariesOfCity(String province, String city, String name, String sortField, String sortOrder);
+
     List<Type> hotelInfo(Hotel hotel);
 
     ResponseResult hotelProfile(Hotel hotel);
@@ -40,7 +42,11 @@ public interface HotelService {
 
     String evaluate(String statement, String picture, String score, String video, int recordId);
 
+    ResponseResult replyEvaluation(Integer parentId, String statement);
+
     List<Map<String, String>> showEvaluation(int hotelId);
+
+    ResponseResult myEvaluations();
 
     double lookUpIntegral();
 }

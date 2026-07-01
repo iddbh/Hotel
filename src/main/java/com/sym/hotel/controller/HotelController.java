@@ -41,9 +41,19 @@ public class HotelController {
     }
 
     @PostMapping("/selectHotelSummaries")
-    public ResponseResult hotelSummariesOfCity(@RequestParam("local") String location,
-                                               @RequestParam(value = "name", required = false) String name) {
-        return hotelService.hotelSummariesOfCity(location, name);
+    public ResponseResult hotelSummariesOfCity(@RequestParam(value = "local", required = false) String location,
+                                               @RequestParam(value = "province", required = false) String province,
+                                               @RequestParam(value = "city", required = false) String city,
+                                               @RequestParam(value = "name", required = false) String name,
+                                               @RequestParam(value = "sortField", required = false) String sortField,
+                                               @RequestParam(value = "sortOrder", required = false) String sortOrder) {
+        if ((province == null || province.trim().isEmpty() || city == null || city.trim().isEmpty())
+                && location != null && location.contains(",")) {
+            String[] parts = location.split(",", 2);
+            province = parts[0].trim();
+            city = parts[1].trim();
+        }
+        return hotelService.hotelSummariesOfCity(province, city, name, sortField, sortOrder);
     }
     @PostMapping("/selectRoom")
     public List<Integer> hotelInMoneyRange(@RequestParam("hotel") Integer hotelId,@RequestParam("minMoney") Double minMoney, @RequestParam("maxMoney") Double maxMoney,

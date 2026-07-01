@@ -43,12 +43,22 @@
     font-size: 1.5vh;
     margin: .3vh;
     color: #494949;
-    /* font-weight: bold; */
+    display: flex;
+    gap: 16px;
+    font-weight: bold;
 }
 .hotelIntro {
     font-size: 1.5vh;
     margin: 1vh .3vh;
     color: #494949;
+    display: grid;
+    gap: 6px;
+}
+.hotelIntro strong {
+    color: #172033;
+}
+.hotelIntro small {
+    color: #0f766e;
 }
 .hotelLogo {
     height: 20vh;

@@ -24,7 +24,7 @@ const RegPage = () => {
       const guestData = { name, password, email, root: '0', balance: 0, integral: 0 };
       const res = await register(guestData);
       if (res.code === 200) {
-        navigate('/', { replace: true });
+        navigate('/profile?setup=1', { replace: true });
       } else {
         setError(res.msg || '注册失败');
       }

@@ -1,13 +1,14 @@
-import { useState, useEffect, useMemo } from 'react';
-import { useLocation, useParams, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
+  bookRoom,
+  evaluate,
   getHotelInfo,
   getHotelProfile,
-  getRoomsByType,
-  bookRoom,
-  showEvaluation,
   getRecords,
-  evaluate,
+  getRoomsByType,
+  replyEvaluation,
+  showEvaluation,
   uploadEvaluationImage,
 } from '../api/hotelApi';
 import { useAuth } from '../context/AuthContext';
@@ -18,6 +19,11 @@ const resolveImageUrl = (url) => {
   if (!url) return '';
   if (/^https?:\/\//i.test(url) || url.startsWith('data:')) return url;
   return url;
+};
+
+const formatDate = (value) => {
+  if (!value) return '-';
+  return String(value).substring(0, 10);
 };
 
 const getStayStatus = (record) => {
@@ -36,10 +42,10 @@ const getStayStatus = (record) => {
 const HotelDetailPage = () => {
   const { hotelId } = useParams();
   const routeLocation = useLocation();
-  const { isLoggedIn, refreshProfile } = useAuth();
   const navigate = useNavigate();
+  const { isLoggedIn, refreshProfile } = useAuth();
+  const numericHotelId = Number.parseInt(hotelId, 10);
 
-  const numericHotelId = parseInt(hotelId, 10);
   const [hotelName, setHotelName] = useState(routeLocation.state?.hotelName || '');
   const [types, setTypes] = useState([]);
   const [evaluations, setEvaluations] = useState([]);
@@ -59,6 +65,8 @@ const HotelDetailPage = () => {
   const [reviewImageFile, setReviewImageFile] = useState(null);
   const [reviewMsg, setReviewMsg] = useState('');
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [replyDrafts, setReplyDrafts] = useState({});
+  const [replyMsg, setReplyMsg] = useState('');
 
   useEffect(() => {
     setLoading(true);
@@ -80,13 +88,7 @@ const HotelDetailPage = () => {
       .finally(() => setLoading(false));
   }, [numericHotelId]);
 
-  useEffect(() => {
-    if (!isLoggedIn) {
-      setMyRecords([]);
-      setSelectedReviewRecordId('');
-      return;
-    }
-
+  const refreshMyRecords = useCallback(() => {
     getRecords()
       .then(records => {
         const hotelRecords = (Array.isArray(records) ? records : [])
@@ -96,7 +98,16 @@ const HotelDetailPage = () => {
         setSelectedReviewRecordId(hotelRecords[0]?.recordId ? String(hotelRecords[0].recordId) : '');
       })
       .catch(() => setMyRecords([]));
-  }, [isLoggedIn, numericHotelId]);
+  }, [numericHotelId]);
+
+  useEffect(() => {
+    if (!isLoggedIn) {
+      setMyRecords([]);
+      setSelectedReviewRecordId('');
+      return;
+    }
+    refreshMyRecords();
+  }, [isLoggedIn, numericHotelId, refreshMyRecords]);
 
   const selectedType = useMemo(
     () => types.find(type => type.id === selectedTypeId) || null,
@@ -114,13 +125,25 @@ const HotelDetailPage = () => {
 
   const nights = useMemo(() => {
     if (!startDate || !endDate) return 0;
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-    const days = Math.round((end - start) / 86400000);
+    const days = Math.round((new Date(endDate) - new Date(startDate)) / 86400000);
     return days > 0 ? days : 0;
   }, [startDate, endDate]);
 
   const estimatedAmount = selectedType && nights > 0 ? selectedType.price * nights : 0;
+
+  const reviewThreads = useMemo(() => {
+    const roots = [];
+    const repliesByParent = {};
+    evaluations.forEach(item => {
+      if (item.parentId) {
+        repliesByParent[item.parentId] = repliesByParent[item.parentId] || [];
+        repliesByParent[item.parentId].push(item);
+      } else {
+        roots.push(item);
+      }
+    });
+    return roots.map(item => ({ ...item, replies: repliesByParent[item.id] || [] }));
+  }, [evaluations]);
 
   useEffect(() => {
     setSelectedRoomNum(null);
@@ -140,18 +163,6 @@ const HotelDetailPage = () => {
   const refreshEvaluations = async () => {
     const latestEvaluations = await showEvaluation(numericHotelId).catch(() => []);
     setEvaluations(Array.isArray(latestEvaluations) ? latestEvaluations : []);
-  };
-
-  const refreshMyRecords = () => {
-    getRecords()
-      .then(records => {
-        const hotelRecords = (Array.isArray(records) ? records : [])
-          .filter(record => Number(record.hotelId) === numericHotelId)
-          .sort((first, second) => new Date(second.bookStartTime) - new Date(first.bookStartTime));
-        setMyRecords(hotelRecords);
-        setSelectedReviewRecordId(hotelRecords[0]?.recordId ? String(hotelRecords[0].recordId) : '');
-      })
-      .catch(() => {});
   };
 
   const handleSelectType = (typeId) => {
@@ -202,7 +213,7 @@ const HotelDetailPage = () => {
       return;
     }
     if (!selectedReviewRecordId) {
-      setReviewMsg('请先选择一个预订记录');
+      setReviewMsg('请先选择一条预订记录');
       return;
     }
     if (!reviewForm.statement.trim()) {
@@ -241,10 +252,36 @@ const HotelDetailPage = () => {
     }
   };
 
+  const handleReplySubmit = async (event, parentId) => {
+    event.preventDefault();
+    if (!isLoggedIn) {
+      navigate('/login');
+      return;
+    }
+    const content = (replyDrafts[parentId] || '').trim();
+    if (!content) {
+      setReplyMsg('请输入回复内容');
+      return;
+    }
+    try {
+      const res = await replyEvaluation(parentId, content);
+      if (res.code === 200) {
+        setReplyDrafts(current => ({ ...current, [parentId]: '' }));
+        setReplyMsg('回复成功');
+        await refreshEvaluations();
+      } else {
+        setReplyMsg(res.msg || '回复失败');
+      }
+    } catch {
+      setReplyMsg('回复失败');
+    }
+  };
+
   if (loading) return <>
     <Nav1 showBack />
     <div className="state-loading">加载中...</div>
   </>;
+
   if (error) return <>
     <Nav1 showBack />
     <div className="state-error">{error}</div>
@@ -258,7 +295,7 @@ const HotelDetailPage = () => {
           <div>
             <p className={styles.eyebrow}>酒店详情</p>
             <h1>{hotelName || '酒店详情'}</h1>
-            <p className={styles.subtitle}>先选择房型和房间，再提交预订。订单会立即扣款，并按付款金额增加积分。</p>
+            <p className={styles.subtitle}>选择房型和房间后提交预订，系统会完成付款并增加积分。</p>
           </div>
           <div className={styles.heroSide}>
             <div className={styles.heroBadge}>
@@ -360,14 +397,14 @@ const HotelDetailPage = () => {
         <section className={styles.reviewPanel}>
           <div className={styles.sectionTitle}>
             <h2>住客评价</h2>
-            <span>{evaluations.length} 条评价</span>
+            <span>{reviewThreads.length} 条评价</span>
           </div>
 
           <div className={styles.reviewComposer}>
             <div className={styles.stayStatusBar}>
               <div>
                 <strong>我的评价状态</strong>
-                <span>{isLoggedIn ? '选择你的预订记录后即可评价' : '登录后可查看预订状态并评价'}</span>
+                <span>{isLoggedIn ? '选择预订记录后即可评价' : '登录后可查看预订状态并评价'}</span>
               </div>
               <span className={`${styles.statusBadge} ${currentStayStatus.className}`}>{currentStayStatus.text}</span>
             </div>
@@ -375,13 +412,13 @@ const HotelDetailPage = () => {
             {isLoggedIn && myRecords.length > 0 ? (
               <form className={styles.reviewForm} onSubmit={handleReviewSubmit}>
                 <label>
-                  选择预订记录
+                  预订记录
                   <select value={selectedReviewRecordId} onChange={event => setSelectedReviewRecordId(event.target.value)}>
                     {myRecords.map(record => {
                       const status = getStayStatus(record);
                       return (
                         <option key={record.recordId} value={record.recordId}>
-                          {record.bookStartTime || '-'} 至 {record.bookEndTime || '-'} · {record.hotelName || hotelName} · {record.roomType || '房型'} · {status.text}
+                          {formatDate(record.bookStartTime)} 至 {formatDate(record.bookEndTime)} · {record.hotelName || hotelName} · {record.roomType || '房型'} · {status.text}
                         </option>
                       );
                     })}
@@ -402,20 +439,16 @@ const HotelDetailPage = () => {
                   <textarea
                     value={reviewForm.statement}
                     onChange={event => setReviewForm({ ...reviewForm, statement: event.target.value })}
-                    placeholder="说说这次入住体验、房型、服务或位置感受"
+                    placeholder="写下这次入住体验"
                     rows={4}
                   />
                 </label>
                 <label>
                   图片评价
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={event => setReviewImageFile(event.target.files?.[0] || null)}
-                  />
+                  <input type="file" accept="image/*" onChange={event => setReviewImageFile(event.target.files?.[0] || null)} />
                 </label>
                 <label>
-                  视频链接（可选）
+                  视频链接
                   <input
                     type="url"
                     value={reviewForm.video}
@@ -427,24 +460,48 @@ const HotelDetailPage = () => {
                 <button type="submit" disabled={reviewSubmitting}>{reviewSubmitting ? '提交中...' : '提交评价'}</button>
               </form>
             ) : (
-              <div className={styles.emptyBox}>{isLoggedIn ? '你还没有预订过这家酒店，预订后即可评价。' : '请先登录，再查看你的预订状态并发表评价。'}</div>
+              <div className={styles.emptyBox}>{isLoggedIn ? '你还没有预订过这家酒店，预订后即可评价。' : '请先登录，再发表评价。'}</div>
             )}
 
             {reviewMsg && <div className={styles.reviewMessage}>{reviewMsg}</div>}
+            {replyMsg && <div className={styles.reviewMessage}>{replyMsg}</div>}
           </div>
 
-          {evaluations.length === 0 && <div className={styles.emptyBox}>暂无评价</div>}
-          {evaluations.map((ev, index) => (
-            <article key={index} className={styles.reviewItem}>
+          {reviewThreads.length === 0 && <div className={styles.emptyBox}>暂无评价</div>}
+          {reviewThreads.map(ev => (
+            <article key={ev.id} className={styles.reviewItem}>
               <div className={styles.scoreBubble}>{ev.score || '-'}</div>
-              <div>
+              <div className={styles.reviewContent}>
                 <div className={styles.reviewMeta}>
+                  {ev.manager === 'true' && <span className={styles.managerBadge}>酒店管理员</span>}
                   入住时间：{ev.startTime || '-'} ~ {ev.endTime || '-'} · 酒店：{ev.hotelName || hotelName} · 房间：{ev.roomNum || '-'} · 住客：{ev.guestName || '匿名住客'}
                 </div>
                 <p>{ev.statement || '无文字评价'}</p>
                 {ev.picture && (
-                  <img className={styles.reviewImage} src={resolveImageUrl(ev.picture)} alt="评价图片" />
+                  <img className={styles.reviewImage} src={resolveImageUrl(ev.picture)} alt="评价图片" loading="lazy" />
                 )}
+                {(ev.replies || []).length > 0 && (
+                  <div className={styles.replyList}>
+                    {ev.replies.map(reply => (
+                      <div key={reply.id} className={styles.replyItem}>
+                        <div className={styles.replyMeta}>
+                          {reply.manager === 'true' && <span className={styles.managerBadge}>酒店管理员</span>}
+                          <strong>{reply.guestName || '匿名住客'}</strong>
+                          <span>{reply.createdAt || ''}</span>
+                        </div>
+                        <p>{reply.statement}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <form className={styles.replyForm} onSubmit={event => handleReplySubmit(event, ev.id)}>
+                  <input
+                    value={replyDrafts[ev.id] || ''}
+                    onChange={event => setReplyDrafts(current => ({ ...current, [ev.id]: event.target.value }))}
+                    placeholder="回复这条评价"
+                  />
+                  <button type="submit">回复</button>
+                </form>
               </div>
             </article>
           ))}

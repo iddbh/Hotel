@@ -6,6 +6,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.Date;
+
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
@@ -19,4 +21,6 @@ public class Evaluation {
     private Double score;
     private Integer hotelId;
     private Integer guestId;
+    private Integer parentId;
+    private Date createdAt;
 }

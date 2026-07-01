@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import styles from './Hotel.module.css'
+import styles from './Hotel.module.css';
 
 const defaultHotelImages = [
     'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=80',
@@ -9,19 +9,32 @@ const defaultHotelImages = [
     'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=900&q=80',
 ];
 
-const Hotel = ({ hotelId, hotelName, types = [], isStarred = false, startDate = '', endDate = '' }) => {
+const Hotel = ({
+    hotelId,
+    hotelName,
+    province = '',
+    city = '',
+    types = [],
+    minPrice: providedMinPrice = null,
+    roomTypeSummary = '',
+    popularRoomSummary = '',
+    averageScore = 0,
+    bookingCount = 0,
+    isStarred = false,
+    startDate = '',
+    endDate = '',
+}) => {
     const navigate = useNavigate();
     const goDetail = () => navigate(`/hotel/${hotelId}`, { state: { hotelName, startDate, endDate } });
     const image = defaultHotelImages[Math.abs(Number(hotelId) || 0) % defaultHotelImages.length];
 
-    // 浠庢埧鍨嬫暟鎹腑鎻愬彇鏄剧ず淇℃伅
-    const typeNames = [...new Set(types.map(t => t.roomType))].join(' / ') || '璞崕閰掑簵';
-    const minPrice = types.length > 0
-        ? Math.min(...types.map(t => t.price))
-        : null;
-    const serviceSummary = types.length > 0
-        ? types[0].service || ''
-        : '';
+    const typeNames = roomTypeSummary || [...new Set(types.map(type => type.roomType))].join(' / ') || '暂无房型';
+    const minPrice = providedMinPrice ?? (types.length > 0 ? Math.min(...types.map(type => type.price)) : null);
+    const hotRooms = popularRoomSummary
+        || types.slice(0, 3).map(type => `${type.roomType} ¥${type.price}/晚`).join('；')
+        || '暂无房型';
+    const serviceSummary = types.length > 0 ? types[0].service || '' : '';
+    const scoreText = Number(averageScore || 0) > 0 ? `${Number(averageScore).toFixed(1)}分` : '暂无';
 
     return <div className={styles.hotelBlocks}>
         <div className={styles.hotelInfo}>
@@ -34,18 +47,20 @@ const Hotel = ({ hotelId, hotelName, types = [], isStarred = false, startDate = 
                 <div className={styles.hotelName}>
                     <span onClick={goDetail} style={{ cursor: 'pointer' }}>
                         <div className={styles.hotelNameCN}>
-                            {isStarred && '猸?'}{hotelName || `閰掑簵 #${hotelId}`}
+                            {isStarred && '★ '}{hotelName || `酒店 #${hotelId}`}
                         </div>
                         <div className={styles.hotelNameEN}>
-                            {typeNames} {minPrice != null && `| ¥${minPrice}起`}
+                            {province}{city} · {typeNames} {minPrice != null && `| ¥${minPrice}/晚起`}
                         </div>
                     </span>
                 </div>
                 <div className={styles.hotelAddr}>
-                    {serviceSummary}
+                    <span>评分 {scoreText}</span>
+                    <span>预订 {bookingCount || 0}</span>
                 </div>
                 <div className={styles.hotelIntro}>
-                    房型数量: {types.length} 种 | 最低价格: {minPrice != null ? `¥${minPrice}/晚` : '暂无'}
+                    <span><strong>热门房型：</strong>{hotRooms}</span>
+                    {serviceSummary && <small>{serviceSummary}</small>}
                 </div>
             </div>
             <div className={styles.hotelLogo}>
@@ -54,10 +69,10 @@ const Hotel = ({ hotelId, hotelName, types = [], isStarred = false, startDate = 
         </div>
         <div className={styles.hotelBooking}>
             <button className={styles.hotelBookingBtn} onClick={goDetail}>
-                绔嬪嵆棰勮
+                查看房型
             </button>
         </div>
-    </div>
-}
+    </div>;
+};
 
 export default Hotel;

@@ -7,9 +7,9 @@ export const searchHotels = (province, city, name) =>
     params: { local: `${province},${city}`, name },
   });
 
-export const searchHotelSummaries = (province, city, name) =>
+export const searchHotelSummaries = (province, city, name, sortField = '', sortOrder = '') =>
   client.post('/guest/selectHotelSummaries', null, {
-    params: { local: `${province},${city}`, name },
+    params: { province, city, name, sortField, sortOrder },
   });
 
 // POST /guest/hotelInfo  (JSON body: Hotel{id})
@@ -67,6 +67,11 @@ export const evaluate = (statement, picture, score, video, recordId) =>
     params: { statement, picture, score, video, recordId },
   });
 
+export const replyEvaluation = (parentId, statement) =>
+  client.post('/guest/evaluation/reply', null, {
+    params: { parentId, statement },
+  });
+
 export const uploadEvaluationImage = (file) => {
   const formData = new FormData();
   formData.append('file', file);
@@ -79,6 +84,8 @@ export const uploadEvaluationImage = (file) => {
 // 返回: [Map<String,String>]
 export const showEvaluation = (hotelId) =>
   client.post('/guest/showEvaluation', null, { params: { hotelId } });
+
+export const getMyEvaluations = () => client.get('/guest/myEvaluations');
 
 // POST /guest/collect?hotelId=
 // 返回: {code, msg, data}
