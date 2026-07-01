@@ -482,6 +482,78 @@
   font-size: 16px;
 }
 
+.reviewContent {
+  flex: 1;
+  min-width: 0;
+}
+
+.managerBadge {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fbbf24;
+  color: #172033;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.replyList {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.replyItem {
+  padding: 12px 14px;
+  border-left: 3px solid #0f766e;
+  border-radius: 6px;
+  background: #f8fafc;
+}
+
+.replyMeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.replyMeta strong {
+  color: #172033;
+}
+
+.replyItem p {
+  margin: 6px 0 0;
+}
+
+.replyForm {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.replyForm input {
+  flex: 1;
+  height: 38px;
+  border: 1px solid #94a3b8;
+  border-radius: 6px;
+  padding: 0 10px;
+  background: #ffffff;
+  color: #111827;
+}
+
+.replyForm button {
+  width: 70px;
+  border: none;
+  border-radius: 6px;
+  background: #172033;
+  color: #ffffff;
+  font-weight: 800;
+  cursor: pointer;
+}
+
 .reviewImage {
   display: block;
   width: min(280px, 100%);

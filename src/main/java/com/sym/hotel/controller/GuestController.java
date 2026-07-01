@@ -140,6 +140,10 @@ public class GuestController {
     public String evaluate(@RequestParam("statement")String statement, @RequestParam("picture")String picture, @RequestParam("score") String score, @RequestParam("video") String video, @RequestParam("recordId")int recordId){
         return hotelService.evaluate(statement,picture,score,video,recordId);
     }
+    @PostMapping("evaluation/reply")
+    public ResponseResult replyEvaluation(@RequestParam("parentId") Integer parentId, @RequestParam("statement") String statement){
+        return hotelService.replyEvaluation(parentId, statement);
+    }
     @PostMapping("/evaluation/upload")
     public ResponseResult uploadEvaluationImage(@RequestParam("file") MultipartFile file) throws IOException {
         if (file == null || file.isEmpty()) {
@@ -172,6 +176,10 @@ public class GuestController {
     @PostMapping("showEvaluation")
     public List<Map<String, String>> showEvaluation(int hotelId){
         return hotelService.showEvaluation(hotelId);
+    }
+    @GetMapping("myEvaluations")
+    public ResponseResult myEvaluations(){
+        return hotelService.myEvaluations();
     }
 
     // 下面是manager controller里的东西，因为暂时无法处理跨域，先放到这里来

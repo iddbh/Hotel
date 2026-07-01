@@ -1,27 +1,38 @@
-import { useState } from 'react';
-import './HotelChoosing.css'
-import Hotel from '../components/Hotel/Hotel'
-import LocationBar from '../components/LocationBar/LocationBar'
-import Nav1 from '../components/Nav1/Nav1'
+import { useMemo, useState } from 'react';
+import './HotelChoosing.css';
+import Hotel from '../components/Hotel/Hotel';
+import LocationBar from '../components/LocationBar/LocationBar';
+import Nav1 from '../components/Nav1/Nav1';
 import { searchHotelSummaries, showStars } from '../api/hotelApi';
 
 const showcaseHotels = [
     {
         title: '海滨度假酒店',
-        location: '适合假期放松',
+        location: '假期放松',
         image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=80',
     },
     {
         title: '城市景观客房',
-        location: '适合商务出行',
+        location: '商务出行',
         image: 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=900&q=80',
     },
     {
         title: '高端酒店外观',
-        location: '适合品质入住',
+        location: '品质入住',
         image: 'https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?auto=format&fit=crop&w=900&q=80',
     },
 ];
+
+const sortGroups = [
+    { key: 'price', label: '价格', field: 'minPrice', defaultDirection: 'asc' },
+    { key: 'score', label: '评分', field: 'averageScore', defaultDirection: 'desc' },
+    { key: 'booking', label: '预订', field: 'bookingCount', defaultDirection: 'desc' },
+];
+
+const numberValue = (value, fallback) => {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : fallback;
+};
 
 const HotelChoosing = () => {
     const [hotels, setHotels] = useState([]);
@@ -30,8 +41,31 @@ const HotelChoosing = () => {
     const [starredIds, setStarredIds] = useState([]);
     const [searched, setSearched] = useState(false);
     const [searchDates, setSearchDates] = useState({ startDate: '', endDate: '' });
+    const [sortState, setSortState] = useState({ key: 'price', direction: 'asc' });
 
-    const handleSearch = async (city, province, name, startDate, endDate) => {
+    const sortedHotels = useMemo(() => {
+        const option = sortGroups.find(item => item.key === sortState.key) || sortGroups[0];
+        const direction = sortState.direction || option.defaultDirection;
+        const fallback = direction === 'asc' ? Number.MAX_VALUE : Number.MIN_VALUE;
+        return [...hotels].sort((first, second) => {
+            const firstValue = numberValue(first[option.field], fallback);
+            const secondValue = numberValue(second[option.field], fallback);
+            const diff = firstValue - secondValue;
+            if (diff === 0) return String(first.name || '').localeCompare(String(second.name || ''), 'zh-CN');
+            return direction === 'asc' ? diff : -diff;
+        });
+    }, [hotels, sortState]);
+
+    const toggleSort = (group) => {
+        setSortState(current => {
+            if (current.key === group.key) {
+                return { key: group.key, direction: current.direction === 'asc' ? 'desc' : 'asc' };
+            }
+            return { key: group.key, direction: group.defaultDirection };
+        });
+    };
+
+    const handleSearch = async ({ city, province, name, startDate, endDate }) => {
         setLoading(true);
         setError(null);
         setSearched(true);
@@ -42,11 +76,16 @@ const HotelChoosing = () => {
                 setHotels(res.data.map(item => ({
                     id: item.id,
                     name: item.name,
+                    province: item.province,
+                    city: item.city,
                     types: Array.isArray(item.types) ? item.types : [],
                     minPrice: item.minPrice,
                     roomTypeSummary: item.roomTypeSummary,
+                    popularRoomSummary: item.popularRoomSummary,
                     serviceSummary: item.serviceSummary,
                     typeCount: item.typeCount,
+                    averageScore: item.averageScore,
+                    bookingCount: item.bookingCount,
                 })));
 
                 const token = localStorage.getItem('token');
@@ -60,7 +99,7 @@ const HotelChoosing = () => {
                 }
             }
         } catch {
-            setError('搜索失败，请检查网络连接');
+            setError('搜索失败');
             setHotels([]);
         } finally {
             setLoading(false);
@@ -79,12 +118,34 @@ const HotelChoosing = () => {
             <div className="state-error">{error}</div>
         )}
 
-        {!loading && !error && hotels.map(hotel => (
+        {!loading && !error && searched && hotels.length > 0 && (
+            <div className="hotel-sort-bar">
+                {sortGroups.map(option => (
+                    <button
+                        key={option.key}
+                        type="button"
+                        className={sortState.key === option.key ? 'active' : ''}
+                        onClick={() => toggleSort(option)}
+                    >
+                        {option.label}{sortState.key === option.key ? (sortState.direction === 'asc' ? '↑' : '↓') : ''}
+                    </button>
+                ))}
+            </div>
+        )}
+
+        {!loading && !error && sortedHotels.map(hotel => (
             <Hotel
                 key={hotel.id}
                 hotelId={hotel.id}
                 hotelName={hotel.name}
+                province={hotel.province}
+                city={hotel.city}
                 types={hotel.types}
+                minPrice={hotel.minPrice}
+                roomTypeSummary={hotel.roomTypeSummary}
+                popularRoomSummary={hotel.popularRoomSummary}
+                averageScore={hotel.averageScore}
+                bookingCount={hotel.bookingCount}
                 isStarred={starredIds.includes(hotel.id)}
                 startDate={searchDates.startDate}
                 endDate={searchDates.endDate}
@@ -96,9 +157,8 @@ const HotelChoosing = () => {
                 <div className="showcase-header">
                     <div>
                         <p>热门入住灵感</p>
-                        <h2>为下一次出行挑选合适的酒店风格</h2>
+                        <h2>为下一次出行挑选酒店风格</h2>
                     </div>
-                    <span>请选择目的地和日期，点击“查找酒店”开始搜索</span>
                 </div>
                 <div className="showcase-grid">
                     {showcaseHotels.map(item => (
@@ -115,9 +175,9 @@ const HotelChoosing = () => {
         )}
 
         {!loading && !error && searched && hotels.length === 0 && (
-            <div className="state-empty">未找到酒店，请尝试其他目的地或酒店名称</div>
+            <div className="state-empty">未找到酒店</div>
         )}
-    </>
-}
+    </>;
+};
 
 export default HotelChoosing;

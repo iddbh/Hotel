@@ -1,41 +1,62 @@
-import { useState, useEffect } from 'react';
-import { getRecords, cancelOrder } from '../api/hotelApi';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { cancelOrder, getMyEvaluations, getRecords } from '../api/hotelApi';
 import Nav1 from '../components/Nav1/Nav1';
 import styles from './OrdersPage.module.css';
 
+const fmtDate = (date) => {
+  if (!date) return '-';
+  return typeof date === 'string' ? date.substring(0, 10) : date;
+};
+
 const OrdersPage = () => {
   const [records, setRecords] = useState([]);
+  const [evaluations, setEvaluations] = useState([]);
+  const [expandedRecordId, setExpandedRecordId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const navigate = useNavigate();
 
-  const loadRecords = () => {
+  const loadHistory = () => {
     setLoading(true);
-    getRecords()
-      .then(data => setRecords(Array.isArray(data) ? data : []))
-      .catch(() => setError('加载订单失败，请稍后重试'))
+    setError(null);
+    Promise.all([
+      getRecords().catch(() => []),
+      getMyEvaluations().catch(() => ({ code: 500, data: [] })),
+    ])
+      .then(([recordData, evaluationRes]) => {
+        setRecords(Array.isArray(recordData) ? recordData : []);
+        setEvaluations(evaluationRes?.code === 200 && Array.isArray(evaluationRes.data) ? evaluationRes.data : []);
+      })
+      .catch(() => setError('加载历史记录失败'))
       .finally(() => setLoading(false));
   };
 
-  useEffect(() => { loadRecords(); }, []);
+  useEffect(() => { loadHistory(); }, []);
 
   const handleCancel = async (recordId) => {
-    if (!window.confirm('确认取消这条预订吗？')) return;
+    if (!window.confirm('确认取消这条预订？')) return;
     try {
       const res = await cancelOrder(recordId);
       if (res.code === 200) {
-        setRecords(prev => prev.filter(r => r.recordId !== recordId));
-        alert('取消成功');
+        setRecords(prev => prev.filter(record => record.recordId !== recordId));
       } else {
         alert(res.msg || '取消失败');
       }
     } catch {
-      alert('网络错误，取消失败');
+      alert('网络错误');
     }
   };
 
-  const fmtDate = (date) => {
-    if (!date) return '-';
-    return typeof date === 'string' ? date.substring(0, 10) : date;
+  const goHotel = (item) => {
+    if (!item?.hotelId) return;
+    navigate(`/hotel/${item.hotelId}`, {
+      state: {
+        hotelName: item.hotelName,
+        startDate: fmtDate(item.bookStartTime || item.startTime),
+        endDate: fmtDate(item.bookEndTime || item.endTime),
+      },
+    });
   };
 
   if (loading) return (
@@ -61,41 +82,71 @@ const OrdersPage = () => {
       <Nav1 showBack />
       <main className={styles.page}>
         <section className={styles.headerCard}>
-          <p>ORDER HISTORY</p>
-          <h1>我的历史记录</h1>
-          <span>查看酒店名称、入住时间、房型、房间与价格信息。</span>
+          <p>HISTORY</p>
+          <h1>历史记录</h1>
         </section>
 
-        {records.length === 0 && (
-          <div className={styles.state}>暂无订单记录</div>
-        )}
+        <section className={styles.sectionBlock}>
+          <h2>订房记录</h2>
+          {records.length === 0 && <div className={styles.state}>暂无订房记录</div>}
+          <div className={styles.list}>
+            {records.map(record => {
+              const expanded = expandedRecordId === record.recordId;
+              return (
+                <article key={record.recordId} className={styles.orderCard}>
+                  <div className={styles.orderLine}>
+                    <div>
+                      <button type="button" className={styles.hotelLink} onClick={() => goHotel(record)}>
+                        {record.hotelName || '未知酒店'}
+                      </button>
+                      <span>{fmtDate(record.bookStartTime)} 至 {fmtDate(record.bookEndTime)}</span>
+                    </div>
+                    <div className={styles.rowActions}>
+                      <button
+                        type="button"
+                        className={styles.detailButton}
+                        onClick={() => setExpandedRecordId(expanded ? null : record.recordId)}
+                      >
+                        详情
+                      </button>
+                      {record.over && (
+                        <button type="button" className={styles.cancelButton} onClick={() => handleCancel(record.recordId)}>
+                          取消
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  {expanded && (
+                    <div className={styles.detailGrid}>
+                      <div><span>房型</span><strong>{record.roomType || '-'}</strong></div>
+                      <div><span>房间</span><strong>{record.roomName ? `${record.roomName} 房` : '-'}</strong></div>
+                      <div><span>价格</span><strong>¥{Number(record.price || 0).toFixed(2)}</strong></div>
+                      <div><span>状态</span><strong>{record.over ? '有效' : '已过期'}</strong></div>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        </section>
 
-        <section className={styles.list}>
-          {records.map(record => (
-            <article key={record.recordId} className={styles.orderCard}>
-              <div className={styles.orderInfo}>
-                <div className={styles.orderTitle}>
-                  <h2>{record.hotelName || '未知酒店'} · {record.roomType || '未知房型'}</h2>
-                  <span className={record.over ? styles.activeBadge : styles.expiredBadge}>
-                    {record.over ? '有效' : '已过期'}
-                  </span>
+        <section className={styles.sectionBlock}>
+          <h2>历史评价</h2>
+          {evaluations.length === 0 && <div className={styles.state}>暂无评价记录</div>}
+          <div className={styles.list}>
+            {evaluations.map(item => (
+              <article key={item.id || `${item.record}-${item.createdAt}`} className={styles.reviewCard}>
+                <div className={styles.reviewTop}>
+                  <button type="button" className={styles.hotelLink} onClick={() => goHotel(item)}>
+                    {item.hotelName || '未知酒店'}
+                  </button>
+                  <span>{item.createdAt || `${item.startTime || '-'} 至 ${item.endTime || '-'}`}</span>
                 </div>
-                <div className={styles.detailGrid}>
-                  <div><span>房间</span><strong>{record.roomName ? `${record.roomName} 房` : '-'}</strong></div>
-                  <div><span>入住时间</span><strong>{fmtDate(record.bookStartTime)}</strong></div>
-                  <div><span>退房时间</span><strong>{fmtDate(record.bookEndTime)}</strong></div>
-                  <div><span>房型</span><strong>{record.roomType || '-'}</strong></div>
-                  <div><span>价格</span><strong>¥{Number(record.price || 0).toFixed(2)}</strong></div>
-                </div>
-              </div>
-
-              {record.over && (
-                <button type="button" className={styles.cancelButton} onClick={() => handleCancel(record.recordId)}>
-                  取消预订
-                </button>
-              )}
-            </article>
-          ))}
+                <p>{item.statement || '无文字评价'}</p>
+                <div className={styles.reviewMeta}>评分 {item.score || '-'} · 房间 {item.roomNum || '-'}</div>
+              </article>
+            ))}
+          </div>
         </section>
       </main>
     </>

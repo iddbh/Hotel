@@ -44,6 +44,24 @@ else
     echo "✅ 已找到 .env 文件"
 fi
 
+set -a
+# shellcheck disable=SC1091
+source .env
+set +a
+
+PUBLIC_HOST="${PUBLIC_HOST:-${DOMAIN:-localhost}}"
+PUBLIC_HTTP_PORT="${PUBLIC_HTTP_PORT:-80}"
+PUBLIC_HTTPS_PORT="${PUBLIC_HTTPS_PORT:-443}"
+
+HTTP_URL="http://${PUBLIC_HOST}"
+HTTPS_URL="https://${PUBLIC_HOST}"
+if [ "$PUBLIC_HTTP_PORT" != "80" ]; then
+    HTTP_URL="${HTTP_URL}:${PUBLIC_HTTP_PORT}"
+fi
+if [ "$PUBLIC_HTTPS_PORT" != "443" ]; then
+    HTTPS_URL="${HTTPS_URL}:${PUBLIC_HTTPS_PORT}"
+fi
+
 # ---------- 2. SSL 证书 ----------
 echo ""
 echo ">>> [2/5] 检查 SSL 证书..."
@@ -86,7 +104,7 @@ done
 
 echo -n "    等待后端..."
 for i in $(seq 1 30); do
-    if curl -s -o /dev/null -w "%{http_code}" http://localhost:8080 2>/dev/null | grep -q "200\|404\|401"; then
+    if curl -s -o /dev/null -w "%{http_code}" http://localhost:8081 2>/dev/null | grep -q "200\|404\|401"; then
         echo " ✅"
         break
     fi
@@ -101,8 +119,12 @@ echo "  🎉 部署完成！"
 echo "========================================"
 echo ""
 echo "  访问地址："
-echo "    HTTPS:  https://localhost        (自签名证书，浏览器需手动信任)"
-echo "    HTTP:   http://localhost         (会自动重定向到 HTTPS)"
+echo "    HTTPS:  ${HTTPS_URL}"
+echo "    HTTP:   ${HTTP_URL}  (会自动重定向到 HTTPS)"
+echo ""
+echo "  提醒："
+echo "    公网部署请在云服务器安全组/系统防火墙放行 ${PUBLIC_HTTP_PORT}/tcp 和 ${PUBLIC_HTTPS_PORT}/tcp"
+echo "    使用正式域名时，请把域名 A 记录解析到服务器公网 IP，并替换 docker/certs 下的正式证书"
 echo ""
 echo "  测试账号（密码均为 123456）："
 echo "    住客: zhangsan / lisi"

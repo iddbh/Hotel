@@ -12,7 +12,7 @@ COUNTRY="CN"
 STATE="Guangdong"
 CITY="Shenzhen"
 ORG="Hotel Booking System"
-CN="localhost"
+CN="${PUBLIC_HOST:-${DOMAIN:-localhost}}"
 
 echo ">>> 生成自签名 SSL 证书"
 echo "    证书目录: $CERT_DIR"

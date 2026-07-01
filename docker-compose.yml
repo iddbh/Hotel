@@ -28,7 +28,7 @@ services:
       - ./src/main/resources/test-data.sql:/docker-entrypoint-initdb.d/02-test-data.sql
       - ./src/main/resources/seed-more-hotels.sql:/docker-entrypoint-initdb.d/03-seed-more-hotels.sql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot123"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p\"$${MYSQL_ROOT_PASSWORD}\""]
       interval: 10s
       timeout: 5s
       retries: 10

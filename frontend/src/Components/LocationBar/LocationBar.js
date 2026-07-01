@@ -1,42 +1,95 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
 import styles from './LocationBar.module.css';
 
-const cityOptions = [
-    '广东省 深圳市',
-    '广东省 广州市',
-    '北京市 北京市',
-    '上海市 上海市',
-    '浙江省 杭州市',
-];
+const locationOptions = {
+    '广东省': ['深圳市', '广州市'],
+    '北京市': ['北京市'],
+    '上海市': ['上海市'],
+    '浙江省': ['杭州市'],
+};
 
 const roomOptions = ['大床房', '双人房', '标准套房', '总统套房'];
 
+const cityProvinceMap = Object.entries(locationOptions).reduce((result, [province, cities]) => {
+    cities.forEach(cityName => {
+        result[cityName] = province;
+    });
+    return result;
+}, {});
+
+const formatDate = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+};
+
+const today = () => formatDate(new Date());
+
+const tomorrow = () => {
+    const date = new Date();
+    date.setDate(date.getDate() + 1);
+    return formatDate(date);
+};
+
 const LocationBar = ({ onSearch }) => {
+    const { profile } = useAuth();
     const [activePanel, setActivePanel] = useState(null);
-    const [inputDest, setInputDest] = useState('广东省 深圳市');
-    const [inputDate1, setInputDate1] = useState('');
-    const [inputDate2, setInputDate2] = useState('');
-    const [inputRoom, setInputRoom] = useState('大床房');
-    const [inputGuestNum, setInputGuestNum] = useState(2);
+    const [province, setProvince] = useState('广东省');
+    const [city, setCity] = useState('深圳市');
+    const [startDate, setStartDate] = useState(today());
+    const [endDate, setEndDate] = useState(tomorrow());
+    const [roomType, setRoomType] = useState('大床房');
+    const [guestCount, setGuestCount] = useState(2);
     const [hotelName, setHotelName] = useState('');
+
+    const cityOptions = useMemo(() => locationOptions[province] || [], [province]);
+
+    useEffect(() => {
+        const preferredCity = profile?.cityPreference;
+        if (preferredCity && cityProvinceMap[preferredCity]) {
+            setProvince(cityProvinceMap[preferredCity]);
+            setCity(preferredCity);
+        }
+    }, [profile?.cityPreference]);
+
+    useEffect(() => {
+        if (!cityOptions.includes(city)) {
+            setCity(cityOptions[0] || '');
+        }
+    }, [city, cityOptions]);
+
+    useEffect(() => {
+        if (profile?.cityPreference) return;
+        fetch('https://ipapi.co/json/')
+            .then(response => response.ok ? response.json() : null)
+            .then(data => {
+                const ipCity = data?.city ? `${String(data.city).replace(/市$/, '')}市` : '';
+                if (ipCity && cityProvinceMap[ipCity]) {
+                    setProvince(cityProvinceMap[ipCity]);
+                    setCity(ipCity);
+                }
+            })
+            .catch(() => {});
+    }, [profile?.cityPreference]);
 
     const togglePanel = (panel) => {
         setActivePanel(current => current === panel ? null : panel);
     };
 
     const handleSearch = () => {
-        const parts = inputDest.includes(',') ? inputDest.split(',') : inputDest.split(/\s+/);
-        const province = (parts[0] || '').trim();
-        const city = (parts[1] || '').trim();
         setActivePanel(null);
-        if (onSearch) {
-            onSearch(city, province, hotelName.trim(), inputDate1, inputDate2);
-        }
+        onSearch?.({
+            city,
+            province,
+            name: hotelName.trim(),
+            startDate,
+            endDate,
+            roomPreference: roomType,
+            guestCount,
+        });
     };
-
-    const dateText = inputDate1 || inputDate2
-        ? `${inputDate1 || '未定'} 至 ${inputDate2 || '未定'}`
-        : '选择入住与退房日期';
 
     return (
         <div className={styles.locationBar}>
@@ -47,8 +100,7 @@ const LocationBar = ({ onSearch }) => {
                     onClick={() => togglePanel('dest')}
                 >
                     <span>目的地 / 酒店</span>
-                    <strong>{inputDest}</strong>
-                    <small>{hotelName ? `酒店名：${hotelName}` : '可按酒店名筛选'}</small>
+                    <strong>{province} · {city}</strong>
                 </button>
 
                 <button
@@ -56,9 +108,8 @@ const LocationBar = ({ onSearch }) => {
                     className={`${styles.infoBlock} ${activePanel === 'date' ? styles.activeBlock : ''}`}
                     onClick={() => togglePanel('date')}
                 >
-                    <span>入住日期</span>
-                    <strong>{dateText}</strong>
-                    <small>点击修改日期</small>
+                    <span>日期</span>
+                    <strong>{startDate} 至 {endDate}</strong>
                 </button>
 
                 <button
@@ -66,9 +117,8 @@ const LocationBar = ({ onSearch }) => {
                     className={`${styles.infoBlock} ${activePanel === 'room' ? styles.activeBlock : ''}`}
                     onClick={() => togglePanel('room')}
                 >
-                    <span>客房及住客</span>
-                    <strong>{inputRoom} / {inputGuestNum} 人</strong>
-                    <small>点击修改房型与人数</small>
+                    <span>房型 / 人数</span>
+                    <strong>{roomType} · {guestCount} 人</strong>
                 </button>
 
                 <button type="button" className={styles.searchBtn} onClick={handleSearch}>
@@ -81,18 +131,23 @@ const LocationBar = ({ onSearch }) => {
                     {activePanel === 'dest' && (
                         <>
                             <label>
-                                目的地
-                                <select value={inputDest} onChange={event => setInputDest(event.target.value)}>
+                                省份
+                                <select value={province} onChange={event => setProvince(event.target.value)}>
+                                    {Object.keys(locationOptions).map(option => <option key={option}>{option}</option>)}
+                                </select>
+                            </label>
+                            <label>
+                                城市
+                                <select value={city} onChange={event => setCity(event.target.value)}>
                                     {cityOptions.map(option => <option key={option}>{option}</option>)}
                                 </select>
                             </label>
                             <label>
-                                酒店名称
+                                酒店
                                 <input
                                     value={hotelName}
                                     onChange={event => setHotelName(event.target.value)}
                                     type="text"
-                                    placeholder="输入酒店名称（可选）"
                                 />
                             </label>
                         </>
@@ -101,12 +156,12 @@ const LocationBar = ({ onSearch }) => {
                     {activePanel === 'date' && (
                         <>
                             <label>
-                                入住日期
-                                <input value={inputDate1} onChange={event => setInputDate1(event.target.value)} type="date" />
+                                入住
+                                <input value={startDate} onChange={event => setStartDate(event.target.value)} type="date" />
                             </label>
                             <label>
-                                退房日期
-                                <input value={inputDate2} onChange={event => setInputDate2(event.target.value)} type="date" />
+                                退房
+                                <input value={endDate} onChange={event => setEndDate(event.target.value)} type="date" />
                             </label>
                         </>
                     )}
@@ -114,16 +169,16 @@ const LocationBar = ({ onSearch }) => {
                     {activePanel === 'room' && (
                         <>
                             <label>
-                                房型偏好
-                                <select value={inputRoom} onChange={event => setInputRoom(event.target.value)}>
+                                房型
+                                <select value={roomType} onChange={event => setRoomType(event.target.value)}>
                                     {roomOptions.map(option => <option key={option}>{option}</option>)}
                                 </select>
                             </label>
                             <label>
-                                住客人数
+                                人数
                                 <input
-                                    value={inputGuestNum}
-                                    onChange={event => setInputGuestNum(event.target.value)}
+                                    value={guestCount}
+                                    onChange={event => setGuestCount(event.target.value)}
                                     type="number"
                                     min="1"
                                 />

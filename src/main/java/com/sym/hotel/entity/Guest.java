@@ -20,7 +20,16 @@ public class Guest {
     private String root;
     private Double balance;
     private Double integral;
+    private String nickname;
+    private String avatarUrl;
+    private String bio;
+    private String gender;
+    private String birthday;
     private String mbti;
     private String cityPreference;
     private String roomTypePreference;
+    private String travelTags;
+    private String hotelStylePreference;
+    private String budgetPreference;
+    private String companionPreference;
 }

@@ -43,6 +43,8 @@ public class HotelServiceImpl implements HotelService {
     @Autowired
     EvaluationMapper evaluationMapper;
     @Autowired
+    HotelClaimMapper hotelClaimMapper;
+    @Autowired
     RedisCache redisCache;
 
     public Map selectUserInfo(Integer userId) {
@@ -260,6 +262,167 @@ public class HotelServiceImpl implements HotelService {
         return new ResponseResult(200, "OK", summaries);
     }
 
+    @Override
+    public ResponseResult hotelSummariesOfCity(String province, String city, String name, String sortField, String sortOrder) {
+        if (province == null || province.trim().isEmpty() || city == null || city.trim().isEmpty()) {
+            return new ResponseResult(400, "请选择省份和城市", new ArrayList<>());
+        }
+        province = province.trim();
+        city = city.trim();
+
+        MPJLambdaWrapper<Hotel> hotelQuery = new MPJLambdaWrapper<Hotel>()
+            .selectAll(Hotel.class)
+            .leftJoin(Location.class, Location::getId, Hotel::getLocationId)
+            .eq(Location::getCity, city)
+            .eq(Location::getProvince, province);
+        if (name != null && !name.trim().isEmpty()) {
+            hotelQuery.like(Hotel::getName, name.trim());
+        }
+
+        List<Hotel> hotelList = hotelMapper.selectJoinList(Hotel.class, hotelQuery);
+        if (hotelList.isEmpty()) {
+            return new ResponseResult(200, "未找到符合条件的酒店", new ArrayList<>());
+        }
+
+        List<Integer> hotelIds = new ArrayList<>();
+        for (Hotel hotel : hotelList) {
+            hotelIds.add(hotel.getId());
+        }
+
+        List<Type> allTypes = typeMapper.selectList(new LambdaQueryWrapper<Type>()
+            .in(Type::getHotelId, hotelIds)
+            .orderByAsc(Type::getPrice));
+        Map<Integer, List<Type>> typesByHotel = new HashMap<>();
+        Map<Integer, Integer> hotelByType = new HashMap<>();
+        List<Integer> typeIds = new ArrayList<>();
+        for (Type type : allTypes) {
+            typesByHotel.computeIfAbsent(type.getHotelId(), key -> new ArrayList<>()).add(type);
+            hotelByType.put(type.getId(), type.getHotelId());
+            typeIds.add(type.getId());
+        }
+
+        Map<Integer, Integer> roomTypeByRoom = new HashMap<>();
+        Map<Integer, Integer> roomHotelByRoom = new HashMap<>();
+        Map<Integer, Integer> roomCountByType = new HashMap<>();
+        if (!typeIds.isEmpty()) {
+            List<Room> rooms = roomMapper.selectList(new LambdaQueryWrapper<Room>().in(Room::getRoomTypeId, typeIds));
+            for (Room room : rooms) {
+                roomTypeByRoom.put(room.getId(), room.getRoomTypeId());
+                roomHotelByRoom.put(room.getId(), hotelByType.get(room.getRoomTypeId()));
+                roomCountByType.merge(room.getRoomTypeId(), 1, Integer::sum);
+            }
+        }
+
+        Map<Integer, Integer> bookingCountByHotel = new HashMap<>();
+        Map<Integer, Integer> bookingCountByType = new HashMap<>();
+        if (!roomTypeByRoom.isEmpty()) {
+            List<Record> records = recordMapper.selectList(new LambdaQueryWrapper<Record>().in(Record::getRoomId, roomTypeByRoom.keySet()));
+            for (Record record : records) {
+                Integer typeId = roomTypeByRoom.get(record.getRoomId());
+                Integer hotelId = roomHotelByRoom.get(record.getRoomId());
+                if (typeId != null) {
+                    bookingCountByType.merge(typeId, 1, Integer::sum);
+                }
+                if (hotelId != null) {
+                    bookingCountByHotel.merge(hotelId, 1, Integer::sum);
+                }
+            }
+        }
+
+        Map<Integer, Double> scoreTotalByHotel = new HashMap<>();
+        Map<Integer, Integer> scoreCountByHotel = new HashMap<>();
+        List<Evaluation> evaluations = evaluationMapper.selectList(new LambdaQueryWrapper<Evaluation>().in(Evaluation::getHotelId, hotelIds));
+        for (Evaluation evaluation : evaluations) {
+            if (evaluation.getHotelId() != null && evaluation.getScore() != null) {
+                scoreTotalByHotel.merge(evaluation.getHotelId(), evaluation.getScore(), Double::sum);
+                scoreCountByHotel.merge(evaluation.getHotelId(), 1, Integer::sum);
+            }
+        }
+
+        List<Map<String, Object>> summaries = new ArrayList<>();
+        for (Hotel hotel : hotelList) {
+            List<Type> types = typesByHotel.getOrDefault(hotel.getId(), new ArrayList<>());
+            types.sort(Comparator
+                .comparing((Type type) -> bookingCountByType.getOrDefault(type.getId(), 0)).reversed()
+                .thenComparing(Type::getPrice));
+            Double minPrice = null;
+            List<String> roomTypeNames = new ArrayList<>();
+            List<String> popularRoomTypes = new ArrayList<>();
+            String serviceSummary = "";
+            for (Type type : types) {
+                if (minPrice == null || type.getPrice() < minPrice) {
+                    minPrice = type.getPrice();
+                }
+                if (type.getRoomType() != null && !roomTypeNames.contains(type.getRoomType())) {
+                    roomTypeNames.add(type.getRoomType());
+                }
+                if (popularRoomTypes.size() < 3) {
+                    int typeBookings = bookingCountByType.getOrDefault(type.getId(), 0);
+                    int typeRooms = roomCountByType.getOrDefault(type.getId(), 0);
+                    popularRoomTypes.add(type.getRoomType() + " ¥" + type.getPrice() + "/晚"
+                        + (typeBookings > 0 ? " · 已订" + typeBookings + "次" : "")
+                        + (typeRooms > 0 ? " · " + typeRooms + "间" : ""));
+                }
+                if (serviceSummary.isEmpty() && type.getService() != null) {
+                    serviceSummary = type.getService();
+                }
+            }
+            int scoreCount = scoreCountByHotel.getOrDefault(hotel.getId(), 0);
+            double averageScore = scoreCount == 0 ? 0.0 : scoreTotalByHotel.getOrDefault(hotel.getId(), 0.0) / scoreCount;
+            int bookingCount = bookingCountByHotel.getOrDefault(hotel.getId(), 0);
+
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", hotel.getId());
+            item.put("name", hotel.getName());
+            item.put("province", province);
+            item.put("city", city);
+            item.put("types", types);
+            item.put("typeCount", types.size());
+            item.put("roomTypeSummary", String.join(" / ", roomTypeNames));
+            item.put("popularRoomSummary", String.join("；", popularRoomTypes));
+            item.put("minPrice", minPrice);
+            item.put("averageScore", Math.round(averageScore * 10.0) / 10.0);
+            item.put("bookingCount", bookingCount);
+            item.put("serviceSummary", serviceSummary);
+            summaries.add(item);
+        }
+        sortHotelSummaries(summaries, sortField, sortOrder);
+        return new ResponseResult(200, "OK", summaries);
+    }
+
+    private void sortHotelSummaries(List<Map<String, Object>> summaries, String sortField, String sortOrder) {
+        String field = sortField == null ? "" : sortField.trim();
+        boolean desc = "desc".equalsIgnoreCase(sortOrder);
+        Comparator<Map<String, Object>> comparator;
+        switch (field) {
+            case "score":
+                comparator = Comparator.comparing(item -> numberValue(item.get("averageScore")));
+                break;
+            case "booking":
+                comparator = Comparator.comparing(item -> numberValue(item.get("bookingCount")));
+                break;
+            case "price":
+                comparator = Comparator.comparing(item -> numberValue(item.get("minPrice")));
+                break;
+            default:
+                summaries.sort(Comparator
+                    .comparing((Map<String, Object> item) -> numberValue(item.get("bookingCount"))).reversed()
+                    .thenComparing(item -> numberValue(item.get("minPrice"))));
+                return;
+        }
+        if (desc) {
+            comparator = comparator.reversed();
+        }
+        summaries.sort(comparator.thenComparing(item -> String.valueOf(item.get("name"))));
+    }
+
+    private double numberValue(Object value) {
+        if (value instanceof Number) {
+            return ((Number) value).doubleValue();
+        }
+        return Double.MAX_VALUE;
+    }
+
     public ResponseResult modifyOrder(Record record) {
 
         return new ResponseResult(200, "ok", "????");
@@ -412,56 +575,141 @@ public class HotelServiceImpl implements HotelService {
         evaluation.setScore(Double.parseDouble(score));
         evaluation.setRecordId(recordId);
         evaluation.setStatement(statement);
+        evaluation.setParentId(null);
+        evaluation.setCreatedAt(new Date());
         evaluationMapper.insert(evaluation);
         return "????";
     }
 
+    public ResponseResult replyEvaluation(Integer parentId, String statement) {
+        if (parentId == null || statement == null || statement.trim().isEmpty()) {
+            return new ResponseResult(400, "回复内容不能为空");
+        }
+        UsernamePasswordAuthenticationToken authentication = (UsernamePasswordAuthenticationToken) SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !(authentication.getPrincipal() instanceof LoginGuest)) {
+            return new ResponseResult(401, "请先登录");
+        }
+        LoginGuest loginGuest = (LoginGuest) authentication.getPrincipal();
+        Integer guestId = loginGuest.getGuest().getId();
+        Evaluation parent = evaluationMapper.selectById(parentId);
+        if (parent == null) {
+            return new ResponseResult(404, "评价不存在");
+        }
+        Evaluation reply = new Evaluation();
+        reply.setParentId(parentId);
+        reply.setRecordId(parent.getRecordId());
+        reply.setHotelId(parent.getHotelId());
+        reply.setGuestId(guestId);
+        reply.setStatement(statement.trim());
+        reply.setScore(0.0);
+        reply.setPicture("");
+        reply.setVideo("");
+        reply.setCreatedAt(new Date());
+        evaluationMapper.insert(reply);
+        return new ResponseResult(200, "回复成功", evaluationToMap(reply));
+    }
+
     public List<Map<String, String>> showEvaluation(int hotelId) {
         ArrayList<Map<String, String>> maps = new ArrayList<>();
-        List<Evaluation> evaluations = evaluationMapper.selectList(new LambdaQueryWrapper<Evaluation>().eq(Evaluation::getHotelId, hotelId));
+        List<Evaluation> evaluations = evaluationMapper.selectList(new LambdaQueryWrapper<Evaluation>()
+            .eq(Evaluation::getHotelId, hotelId)
+            .orderByAsc(Evaluation::getParentId)
+            .orderByDesc(Evaluation::getCreatedAt)
+            .orderByDesc(Evaluation::getId));
         for (Evaluation e : evaluations) {
-            Record record = recordMapper.selectOne(new LambdaQueryWrapper<Record>().eq(Record::getId, e.getRecordId()));
-            Map<String, String> stringStringMap = new HashMap<>();
-            String temp1 = "";
-            String temp2 = "";
-            if (record.getBookStartTime().getMonth() + 1 >= 10) {
-                temp1 = "-";
-            } else {
-                temp1 = "-0";
-            }
-            if (record.getBookStartTime().getDate() >= 10) {
-                temp2 = "-";
-            } else {
-                temp2 = "-0";
-            }
-            stringStringMap.put("startTime", (record.getBookStartTime().getYear() + 1900) + temp1 + (record.getBookStartTime().getMonth() + 1) + temp2 + record.getBookStartTime().getDate());
-            if (record.getBookEndTime().getMonth() + 1 >= 10) {
-                temp1 = "-";
-            } else {
-                temp1 = "-0";
-            }
-            if (record.getBookEndTime().getDate() >= 10) {
-                temp2 = "-";
-            } else {
-                temp2 = "-0";
-            }
-            stringStringMap.put("endTime", (record.getBookEndTime().getYear() + 1900) + temp1 + (record.getBookEndTime().getMonth() + 1) + temp2 + record.getBookEndTime().getDate());
-            Room room = roomMapper.selectOne(new LambdaQueryWrapper<Room>().eq(Room::getId, record.getRoomId()));
-            stringStringMap.put("roomNum", room.getRoomNum().toString());
-            stringStringMap.put("hotelId", e.getHotelId().toString());
-            Hotel hotel = hotelMapper.selectById(e.getHotelId());
-            Guest guest = guestMapper.selectById(e.getGuestId());
-            stringStringMap.put("hotelName", hotel == null ? "" : hotel.getName());
-            stringStringMap.put("guestName", guest == null ? "" : guest.getName());
-            stringStringMap.put("statement", e.getStatement());
-            stringStringMap.put("picture", e.getPicture());
-            stringStringMap.put("score", e.getScore().toString());
-            stringStringMap.put("video", e.getVideo());
-            stringStringMap.put("guestId", e.getGuestId().toString());
-            stringStringMap.put("record", e.getRecordId().toString());
-            maps.add(stringStringMap);
+            maps.add(evaluationToMap(e));
         }
         return maps;
+    }
+
+    public ResponseResult myEvaluations() {
+        UsernamePasswordAuthenticationToken authentication = (UsernamePasswordAuthenticationToken) SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !(authentication.getPrincipal() instanceof LoginGuest)) {
+            return new ResponseResult(401, "请先登录");
+        }
+        LoginGuest loginGuest = (LoginGuest) authentication.getPrincipal();
+        Integer guestId = loginGuest.getGuest().getId();
+        List<Evaluation> evaluations = evaluationMapper.selectList(new LambdaQueryWrapper<Evaluation>()
+            .eq(Evaluation::getGuestId, guestId)
+            .isNull(Evaluation::getParentId)
+            .orderByDesc(Evaluation::getCreatedAt)
+            .orderByDesc(Evaluation::getId));
+        List<Map<String, String>> data = new ArrayList<>();
+        for (Evaluation evaluation : evaluations) {
+            data.add(evaluationToMap(evaluation));
+        }
+        return new ResponseResult(200, "OK", data);
+    }
+
+    private Map<String, String> evaluationToMap(Evaluation e) {
+        Map<String, String> map = new HashMap<>();
+        Record record = e.getRecordId() == null ? null : recordMapper.selectById(e.getRecordId());
+        Room room = record == null ? null : roomMapper.selectById(record.getRoomId());
+        Hotel hotel = hotelMapper.selectById(e.getHotelId());
+        Guest guest = guestMapper.selectById(e.getGuestId());
+        map.put("id", e.getId() == null ? "" : e.getId().toString());
+        map.put("parentId", e.getParentId() == null ? "" : e.getParentId().toString());
+        map.put("startTime", record == null ? "" : formatDate(record.getBookStartTime()));
+        map.put("endTime", record == null ? "" : formatDate(record.getBookEndTime()));
+        map.put("roomNum", room == null || room.getRoomNum() == null ? "" : room.getRoomNum().toString());
+        map.put("hotelId", e.getHotelId() == null ? "" : e.getHotelId().toString());
+        map.put("hotelName", hotel == null ? "" : hotel.getName());
+        map.put("guestName", displayGuestName(guest));
+        map.put("statement", e.getStatement() == null ? "" : e.getStatement());
+        map.put("picture", e.getPicture() == null ? "" : e.getPicture());
+        map.put("score", e.getScore() == null ? "" : e.getScore().toString());
+        map.put("video", e.getVideo() == null ? "" : e.getVideo());
+        map.put("guestId", e.getGuestId() == null ? "" : e.getGuestId().toString());
+        map.put("record", e.getRecordId() == null ? "" : e.getRecordId().toString());
+        map.put("createdAt", formatDateTime(e.getCreatedAt()));
+        map.put("manager", isHotelManager(e.getGuestId(), e.getHotelId()) ? "true" : "false");
+        return map;
+    }
+
+    private String displayGuestName(Guest guest) {
+        if (guest == null) {
+            return "";
+        }
+        if (guest.getNickname() != null && !guest.getNickname().trim().isEmpty()) {
+            return guest.getNickname();
+        }
+        return guest.getName() == null ? "" : guest.getName();
+    }
+
+    private boolean isHotelManager(Integer guestId, Integer hotelId) {
+        if (guestId == null || hotelId == null) {
+            return false;
+        }
+        Long count = hotelClaimMapper.selectCount(new LambdaQueryWrapper<HotelClaim>()
+            .eq(HotelClaim::getGuestId, guestId)
+            .eq(HotelClaim::getHotelId, hotelId));
+        return count != null && count > 0;
+    }
+
+    private String formatDate(Date date) {
+        if (date == null) {
+            return "";
+        }
+        Calendar calendar = Calendar.getInstance();
+        calendar.setTime(date);
+        return String.format("%04d-%02d-%02d",
+            calendar.get(Calendar.YEAR),
+            calendar.get(Calendar.MONTH) + 1,
+            calendar.get(Calendar.DAY_OF_MONTH));
+    }
+
+    private String formatDateTime(Date date) {
+        if (date == null) {
+            return "";
+        }
+        Calendar calendar = Calendar.getInstance();
+        calendar.setTime(date);
+        return String.format("%04d-%02d-%02d %02d:%02d",
+            calendar.get(Calendar.YEAR),
+            calendar.get(Calendar.MONTH) + 1,
+            calendar.get(Calendar.DAY_OF_MONTH),
+            calendar.get(Calendar.HOUR_OF_DAY),
+            calendar.get(Calendar.MINUTE));
     }
 
     public double lookUpIntegral() {
